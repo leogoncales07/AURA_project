@@ -37,7 +37,7 @@ export default function AssessmentPage() {
         if (!userId) return;
         let active = true;
         setLoading(true); setLoadError(false);
-        Promise.all([api.listQuestionnaires(), api.getHistory(userId)]).then(([qRes, hRes]) => {
+        Promise.all([api.listQuestionnaires(locale), api.getHistory(userId)]).then(([qRes, hRes]) => {
             if (!active) return;
             if (qRes.error || hRes.error) setLoadError(true);
             else { setQuestionnaires(qRes.data.questionnaires || []); setHistory(hRes.data.assessments || []); }
@@ -67,12 +67,12 @@ export default function AssessmentPage() {
         if (!userId || answers.includes(null)) return;
         setSubmitting(true);
 
-        const { data, error } = await api.submitAssessment(userId, activeForm.id, answers, locale);
+        const { data, error, errorCode } = await api.submitAssessment(userId, activeForm.id, answers, locale);
 
         if (data) {
             setResult(data);
         } else {
-            setResult({ error: error || 'Submission failed' });
+            setResult({ error: error || 'Submission failed', errorCode });
         }
         setSubmitting(false);
     };
@@ -87,6 +87,9 @@ export default function AssessmentPage() {
 
     // ── RESULT VIEW ──
     if (result) {
+        const isAsrs = result.assessment?.questionnaire === 'ASRS-6';
+        const risk = result.score_data?.risk_level;
+        const needsUpdate = result.errorCode === 'ASSESSMENT_SCHEMA_UPDATE_REQUIRED';
         return (
             <AppShell title={t('assessment.results')}>
                 <div className="fade-up-stagger" style={{ maxWidth: '640px', margin: '0 auto' }}>
@@ -97,20 +100,22 @@ export default function AssessmentPage() {
                     {result.error ? (
                         <Card style={{ borderColor: 'var(--aura-aurora-4)' }}>
                             <AlertCircle size={32} style={{ color: 'var(--aura-aurora-4)', marginBottom: '16px' }} />
-                            <p>{result.error}</p>
+                            <p role="alert">{needsUpdate ? copy.assessmentUpdateRequired : result.error}</p>
+                            {needsUpdate && <Button variant="outline" onClick={() => setResult(null)} style={{ marginTop: '16px' }}>{copy.backToAnswers}</Button>}
                         </Card>
                     ) : (
                         <>
                             <Card className={formStyles.resultCard}>
                                 <div className={formStyles.scoreCircle}>
-                                    <span className={formStyles.scoreValue}>{result.score_data?.total_score}</span>
+                                    <span className={formStyles.scoreValue}>{result.score_data?.total_score}{isAsrs && '/6'}</span>
                                     <span className={formStyles.scoreLabel}>{t('assessment.score')}</span>
                                 </div>
                                 <div className={styles.pill} style={{ background: 'rgba(123, 110, 246, 0.12)', color: 'var(--aura-aurora-1)' }}>
-                                    {copy[`risk_${result.score_data?.risk_level}`] || result.score_data?.risk_level}
+                                    {copy[`risk_${risk}`] || risk}
                                 </div>
                                 <p style={{ color: 'var(--aura-muted)', fontSize: 'var(--text-sm)', textAlign: 'center', marginTop: '16px', lineHeight: '1.5' }}>
                                     {copy.screeningNote}
+                                    {isAsrs && <><br />{risk === 'screen_positive' ? copy.asrsPositive : copy.asrsNegative}</>}
                                 </p>
                             </Card>
 
@@ -159,6 +164,7 @@ export default function AssessmentPage() {
                     </p>
 
                     <Card className={formStyles.questionCard}>
+                        {activeForm.attribution && <p className={formStyles.instrumentNote}>{activeForm.description}</p>}
                         <h2 style={{ fontFamily: 'var(--aura-font-serif)', fontWeight: 400, fontSize: 'var(--text-xl)', marginBottom: '32px' }}>
                             {activeForm.questions[currentQ]}
                         </h2>
@@ -167,14 +173,16 @@ export default function AssessmentPage() {
                             {activeForm.options.map((opt) => (
                                 <button
                                     key={opt.value}
-                                    className={`${formStyles.optionBtn} ${answers[currentQ] === opt.value ? formStyles.optionSelected : ''}`}
+                                    className={`${formStyles.optionBtn} ${opt.value >= activeForm.shadedFrom?.[currentQ] ? formStyles.optionShaded : ''} ${answers[currentQ] === opt.value ? formStyles.optionSelected : ''}`}
+                                    aria-pressed={answers[currentQ] === opt.value}
                                     onClick={() => selectAnswer(opt.value)}
                                 >
-                                    <span className={formStyles.optionValue}>{opt.value}</span>
+                                    {!activeForm.shadedFrom && <span className={formStyles.optionValue}>{opt.value}</span>}
                                     <span className={formStyles.optionText}>{opt.text}</span>
                                 </button>
                             ))}
                         </div>
+                        {activeForm.attribution && <p className={formStyles.instrumentNote}>{activeForm.attribution}</p>}
                     </Card>
 
                     <div className={formStyles.navRow}>
@@ -261,7 +269,7 @@ export default function AssessmentPage() {
                                     </div>
                                     <div className={styles.actionContent}>
                                         <h3>{h.questionnaire}</h3>
-                                        <p>{t('assessment.scoreLabel', { score: h.total_score, risk: h.risk_level })}</p>
+                                        <p>{t('assessment.scoreLabel', { score: h.total_score, risk: copy[`risk_${h.risk_level}`] || h.risk_level })}</p>
                                     </div>
                                     <div style={{ marginLeft: 'auto', textAlign: 'right' }}>
                                         <span className="label-text" style={{ fontSize: '10px' }}>{new Date(h.created_at).toLocaleDateString()}</span>

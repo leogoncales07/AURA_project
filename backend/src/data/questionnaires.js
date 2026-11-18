@@ -1,3 +1,5 @@
+import { asrs6 } from './asrs6.js';
+
 const QUESTIONNAIRES = {
   'PHQ-9': {
     id: 'PHQ-9',
@@ -174,12 +176,13 @@ const QUESTIONNAIRES = {
         { text: 'Muito frequentemente', value: 4 }
       ]
     }
-  }
+  },
+  [asrs6.id]: asrs6,
 };
 
 const buildLocalizedObj = (qId, lang = 'pt') => {
   const q = QUESTIONNAIRES[qId];
-  const langData = q[lang] || q['en'];
+  const langData = Object.hasOwn(q, lang) && lang !== 'id' ? q[lang] : q.en;
   return { id: q.id, ...langData };
 };
 
@@ -190,9 +193,9 @@ const listQuestionnaires = (lang = 'pt') =>
   });
 
 const getQuestionnaire = (id, lang = 'pt') => {
-  if (!id) return null;
+  if (typeof id !== 'string') return null;
   const qId = id.toUpperCase();
-  if (!QUESTIONNAIRES[qId]) return null;
+  if (!Object.hasOwn(QUESTIONNAIRES, qId)) return null;
   return buildLocalizedObj(qId, lang);
 };
 

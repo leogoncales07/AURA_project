@@ -30,6 +30,7 @@ export default function AssessmentScreen() {
     const [history, setHistory] = useState([]);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState('');
+    const [refresh, setRefresh] = useState(0);
     const [userId, setUserId] = useState(null);
     const [user, setUser] = useState(null);
     const [settingsVisible, setSettingsVisible] = useState(false);
@@ -40,23 +41,28 @@ export default function AssessmentScreen() {
                 const u = JSON.parse(stored);
                 setUserId(u.id);
                 setUser(u);
-                loadData(u.id);
             }
         });
     }, []);
 
-    const loadData = async (uid) => {
+    useEffect(() => {
+        if (!userId) return;
+        let active = true;
         setLoading(true);
         setLoadError('');
-        const [qRes, hRes] = await Promise.all([api.listQuestionnaires(), api.getHistory(uid)]);
-        if (qRes.data) setQuestionnaires(qRes.data.questionnaires || []);
-        if (hRes.data) setHistory(hRes.data.assessments || []);
-        if (qRes.error || hRes.error) setLoadError(qRes.error || hRes.error);
-        setLoading(false);
-    };
+        Promise.all([api.listQuestionnaires(locale), api.getHistory(userId)]).then(([qRes, hRes]) => {
+            if (!active) return;
+            if (qRes.data) setQuestionnaires(qRes.data.questionnaires || []);
+            if (hRes.data) setHistory(hRes.data.assessments || []);
+            if (qRes.error || hRes.error) setLoadError(qRes.error || hRes.error);
+            setLoading(false);
+        });
+        return () => { active = false; };
+    }, [userId, locale, refresh]);
 
     const startForm = async (qId) => {
-        const { data } = await api.getQuestionnaire(qId);
+        const { data, error } = await api.getQuestionnaire(qId, locale);
+        if (error) setLoadError(error);
         if (data) {
             setActiveForm(data);
             setAnswers(new Array(data.questions.length).fill(null));
@@ -74,8 +80,8 @@ export default function AssessmentScreen() {
     const handleSubmit = async () => {
         if (!userId || answers.includes(null)) return;
         setSubmitting(true);
-        const { data, error } = await api.submitAssessment(userId, activeForm.id, answers, locale);
-        setResult(data || { error: error || 'Submission failed' });
+        const { data, error, errorCode } = await api.submitAssessment(userId, activeForm.id, answers, locale);
+        setResult(data || { error: error || 'Submission failed', errorCode });
         setSubmitting(false);
     };
 
@@ -84,13 +90,17 @@ export default function AssessmentScreen() {
         setAnswers([]);
         setResult(null);
         setCurrentQ(0);
-        if (userId) loadData(userId);
+        setRefresh(value => value + 1);
     };
 
     const riskColors = { low: colors.accentMint, moderate: colors.accentAmber, high: colors.accentPink, severe: colors.accentPink, critical: colors.accentPink };
 
     // ── RESULT VIEW ──
     if (result) {
+        const isAsrs = result.assessment?.questionnaire === 'ASRS-6';
+        const risk = result.score_data?.risk_level;
+        const riskColor = riskColors[risk] || colors.primary;
+        const needsUpdate = result.errorCode === 'ASSESSMENT_SCHEMA_UPDATE_REQUIRED';
         return (
             <ScrollView style={[styles.container, { backgroundColor: colors.bg }]} contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.md }]}>
                 <TouchableOpacity onPress={resetForm} style={styles.backBtn}>
@@ -100,22 +110,26 @@ export default function AssessmentScreen() {
 
                 {result.error ? (
                     <View style={[styles.resultCard, { backgroundColor: colors.card, borderColor: colors.accentPink }]}>
-                        <Text style={[styles.resultErrorText, { color: colors.accentPink }]}>{result.error}</Text>
+                        <Text accessibilityRole="alert" style={[styles.resultErrorText, { color: colors.accentPink }]}>{needsUpdate ? copy.assessmentUpdateRequired : result.error}</Text>
+                        {needsUpdate && <TouchableOpacity style={[styles.doneBtn, { backgroundColor: colors.primary }]} onPress={() => setResult(null)}>
+                            <Text style={styles.doneBtnText}>{copy.backToAnswers}</Text>
+                        </TouchableOpacity>}
                     </View>
                 ) : (
                     <>
                         <View style={[styles.resultCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
                             <View style={[styles.scoreCircle, { borderColor: colors.primary, backgroundColor: colors.primaryDim }]}>
-                                <Text style={[styles.scoreValue, { color: colors.primary }]}>{result.score_data?.total_score}</Text>
+                                <Text style={[styles.scoreValue, { color: colors.primary }]}>{result.score_data?.total_score}{isAsrs && '/6'}</Text>
                                 <Text style={[styles.scoreLabel, { color: colors.textSecondary }]}>{t('assessment.score')}</Text>
                             </View>
-                            <View style={[styles.riskBadge, { backgroundColor: riskColors[result.score_data?.risk_level] + '22', borderColor: riskColors[result.score_data?.risk_level] }]}>
-                                <Text style={[styles.riskText, { color: riskColors[result.score_data?.risk_level] }]}>
-                                    {copy[`risk_${result.score_data?.risk_level}`] || result.score_data?.risk_level}
+                            <View style={[styles.riskBadge, { backgroundColor: riskColor + '22', borderColor: riskColor }]}>
+                                <Text style={[styles.riskText, { color: riskColor }]}>
+                                    {copy[`risk_${risk}`] || risk}
                                 </Text>
                             </View>
                             <Text style={{ fontWeight: '500', fontSize: 14, color: colors.textSecondary, marginTop: 12, textAlign: 'center', paddingHorizontal: 16 }}>
                                 {copy.screeningNote}
+                                {isAsrs && `\n${risk === 'screen_positive' ? copy.asrsPositive : copy.asrsNegative}`}
                             </Text>
                         </View>
 
@@ -158,6 +172,7 @@ export default function AssessmentScreen() {
 
                 <ScrollView contentContainerStyle={styles.formContent}>
                     <View style={[styles.questionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                        {activeForm.attribution && <Text style={[styles.instrumentNote, { color: colors.textSecondary }]}>{activeForm.description}</Text>}
                         <Text style={[styles.questionText, { color: colors.textPrimary }]}>{activeForm.questions[currentQ]}</Text>
                     </View>
                     <View style={styles.optionsGrid}>
@@ -168,15 +183,19 @@ export default function AssessmentScreen() {
                                     styles.optionBtn,
                                     { backgroundColor: colors.card, borderColor: colors.border },
                                     answers[currentQ] === opt.value && { borderColor: colors.primary, backgroundColor: colors.primaryDim },
+                                    opt.value >= activeForm.shadedFrom?.[currentQ] && { backgroundColor: colors.surfaceAlt },
                                 ]}
+                                accessibilityRole="button"
+                                accessibilityState={{ selected: answers[currentQ] === opt.value }}
                                 onPress={() => selectAnswer(opt.value)}
                                 activeOpacity={0.8}
                             >
-                                <Text style={[styles.optionValue, { color: colors.textSecondary }, answers[currentQ] === opt.value && { color: colors.primary }]}>{opt.value}</Text>
+                                {!activeForm.shadedFrom && <Text style={[styles.optionValue, { color: colors.textSecondary }, answers[currentQ] === opt.value && { color: colors.primary }]}>{opt.value}</Text>}
                                 <Text style={[styles.optionText, { color: colors.textSecondary }, answers[currentQ] === opt.value && { color: colors.textPrimary }]}>{opt.text}</Text>
                             </TouchableOpacity>
                         ))}
                     </View>
+                    {activeForm.attribution && <Text style={[styles.instrumentNote, { color: colors.textSecondary, marginTop: Spacing.md }]}>{activeForm.attribution}</Text>}
                 </ScrollView>
 
                 {/* Navigation */}
@@ -240,7 +259,7 @@ export default function AssessmentScreen() {
                 <>
                     {!!loadError && <View style={[styles.loadError, { borderColor: colors.accentPink }]}>
                         <Text style={{ color: colors.accentPink, textAlign: 'center' }}>{t('common.loadFailed')}</Text>
-                        <TouchableOpacity onPress={() => loadData(userId)}>
+                        <TouchableOpacity onPress={() => setRefresh(value => value + 1)}>
                             <Text style={{ color: colors.primary, fontWeight: '600' }}>{t('common.retry')}</Text>
                         </TouchableOpacity>
                     </View>}
@@ -267,7 +286,7 @@ export default function AssessmentScreen() {
                                     <Text style={[styles.historyScore, { color: colors.textSecondary }]}>{t('assessment.score')}: {h.total_score}</Text>
                                     <View style={[styles.riskBadgeSm, { backgroundColor: (riskColors[h.risk_level] || colors.primary) + '22', borderColor: riskColors[h.risk_level] || colors.primary }]}>
                                         <Text style={[styles.riskTextSm, { color: riskColors[h.risk_level] || colors.primary }]}>
-                                            {h.risk_level?.toUpperCase()}
+                                            {copy[`risk_${h.risk_level}`] || h.risk_level}
                                         </Text>
                                     </View>
                                 </TouchableOpacity>
@@ -339,6 +358,7 @@ const styles = StyleSheet.create({
         borderWidth: 1.5,
     },
     optionValue: { ...Fonts.bold, fontSize: 18, width: 28 },
+    instrumentNote: { ...Fonts.regular, fontSize: 13, lineHeight: 20, marginBottom: Spacing.sm },
     optionText: { ...Fonts.medium, fontSize: 14, flex: 1 },
     navRow: {
         flexDirection: 'row', gap: Spacing.sm, padding: Spacing.md,

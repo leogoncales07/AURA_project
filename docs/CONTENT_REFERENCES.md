@@ -24,3 +24,7 @@ Estas práticas destinam-se ao bem-estar geral. Não constituem diagnóstico, tr
 - Submeter alterações relacionadas com saúde a revisão humana antes de uma publicação pública.
 
 Última revisão das ligações e do conteúdo: 6 de novembro de 2026.
+
+## Questionário ASRS v1.1 de 6 perguntas
+
+O AURA usa a versão de autorresposta para adultos, nas edições em português de Portugal, inglês, espanhol de Espanha, francês e alemão publicadas pela NYU Langone. O formulário digital preserva perguntas, opções, ordem, áreas sombreadas e pontuação. Os créditos aparecem no próprio formulário. A NYU Langone permite a digitalização do instrumento e o uso comercial com atribuição. Consultado em 18 de novembro de 2026. [Fonte e condições de uso](https://license.tov.med.nyu.edu/product/asrs6Qscreener)

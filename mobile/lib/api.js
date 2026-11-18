@@ -54,7 +54,7 @@ async function fetchApi(endpoint, options = {}) {
             }
             if (await AsyncStorage.getItem('aura_token') === token) return { error: 'Unable to renew session. Please try again.', status: 503 };
         }
-        if (!response.ok) return { error: data?.error?.message || data?.message || data?.detail || 'API Error', status: response.status };
+        if (!response.ok) return { error: data?.error?.message || data?.message || data?.detail || 'API Error', errorCode: data?.error?.code, status: response.status };
         if ((endpoint === '/auth/login' || endpoint === '/auth/signup') && data.refresh_token) {
             await AsyncStorage.setItem('aura_refresh_token', data.refresh_token);
         }
@@ -118,8 +118,8 @@ export const api = {
         }),
 
     // Assessments
-    listQuestionnaires: async () => {
-        const locale = await AsyncStorage.getItem('aura_locale') || 'pt';
+    listQuestionnaires: async (language) => {
+        const locale = language || await AsyncStorage.getItem('aura_locale') || 'pt';
         return fetchApi(`/questionnaires?lang=${locale}`);
     },
     getQuestionnaire: async (qId, language) => {

@@ -71,6 +71,19 @@
     box-shadow: 0 0 0 1px var(--aura-aurora-1);
 }
 
+.optionShaded,
+.optionShaded:hover,
+.optionShaded.optionSelected {
+    background: var(--bg-pill) !important;
+}
+
+.instrumentNote {
+    color: var(--aura-muted);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    margin-block: 12px;
+}
+
 .optionValue {
     display: flex;
     align-items: center;

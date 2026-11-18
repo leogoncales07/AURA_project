@@ -59,6 +59,14 @@
       "distributionAllowed": true
     },
     {
+      "id": "asrs-v1-1-six-item-screener",
+      "files": ["backend/src/data/asrs6.js"],
+      "sha256": null,
+      "status": "publisher-permits-electronic-use-with-attribution",
+      "evidence": "docs/CONTENT_REFERENCES.md",
+      "distributionAllowed": true
+    },
+    {
       "id": "software-dependencies",
       "files": [
         "backend/package-lock.json",

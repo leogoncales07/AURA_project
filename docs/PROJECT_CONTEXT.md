@@ -1,7 +1,7 @@
 # Contexto e prioridade da AURA
 
 - Projeto de Prova de Aptidão Profissional (PAP) de um curso técnico.
-- Responsáveis: Leonardo Pierre Gonçales e Matheus Esaka Silva.
+- Responsáveis: Leonardo Pierre Gonçales e Matheus Esaka Oliveira da Silva.
 - Objetivo atual: completar e estabilizar backend, web e mobile, com testes e documentação úteis para a PAP.
 - A publicação da web está adiada. O professor irá tratar da aquisição do domínio e das licenças. Não solicitar contas de alojamento nem avançar com publicação nesta fase.
 - `aura.pt` foi uma ideia de endereço; a sua propriedade não está confirmada.

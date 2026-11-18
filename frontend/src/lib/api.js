@@ -63,7 +63,7 @@ async function fetchApi(endpoint, options = {}) {
             }
             if (activeStorage().getItem('aura_token') === token) return { error: 'Unable to renew session. Please try again.', status: 503 };
         }
-        if (!response.ok) return { error: data?.error?.message || data?.message || data?.detail || 'API Error', status: response.status };
+        if (!response.ok) return { error: data?.error?.message || data?.message || data?.detail || 'API Error', errorCode: data?.error?.code, status: response.status };
         if (method !== 'GET' && !endpoint.startsWith('/auth/')) window.dispatchEvent(new Event('aura:data'));
         return { data, status: response.status };
     } catch (error) {
@@ -104,8 +104,8 @@ export const api = {
     saveReflection: (userId, text, prompt = '') => fetchApi('/companion/reflection', { method: 'POST', body: { user_id: userId, text, prompt } }),
 
     // Assessments
-    listQuestionnaires: () => {
-        const lang = typeof window !== 'undefined' ? localStorage.getItem('aura_locale') || 'pt' : 'pt';
+    listQuestionnaires: (language) => {
+        const lang = language || (typeof window !== 'undefined' ? localStorage.getItem('aura_locale') || 'pt' : 'pt');
         return fetchApi(`/questionnaires?lang=${lang}`);
     },
     getQuestionnaire: (qId, language) => {
@@ -126,7 +126,7 @@ export const api = {
     getLibraryContent: () => fetchApi('/library/content'),
 
     // Companion Chat
-    chat: (userId, message, conversationId = null) => fetchApi('/companion/chat', { method: 'POST', body: { user_id: userId, message, conversation_id: conversationId } }),
+    chat: (userId, message, conversationId = null, language) => fetchApi('/companion/chat', { method: 'POST', body: { user_id: userId, message, conversation_id: conversationId, language } }),
     getConversations: (userId, limit = 50) => fetchApi(`/companion/${userId}/conversations?limit=${limit}`),
     getConversationMessages: (userId, conversationId) => fetchApi(`/companion/${userId}/conversations/${conversationId}`),
     deleteConversation: (userId, conversationId) => fetchApi(`/companion/${userId}/conversations/${conversationId}`, { method: 'DELETE' }),

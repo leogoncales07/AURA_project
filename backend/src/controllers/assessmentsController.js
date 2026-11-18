@@ -1,5 +1,7 @@
 import { getQuestionnaire } from '../data/questionnaires.js';
+import { asrs6, scoreAsrs6 } from '../data/asrs6.js';
 import { catchAsync } from '../utils/catchAsync.js';
+import { AppError } from '../utils/appError.js';
 import { randomUUID } from 'node:crypto';
 import { checked, wellness } from '../services/wellnessService.js';
 import { generateText } from '../services/geminiService.js';
@@ -47,11 +49,12 @@ const scoreAssessment = (questionnaireId, answers) => {
   if (id === 'GAD-7') return scoreGAD7(answers);
   if (id === 'WHO-5') return scoreWHO5(answers);
   if (id === 'PSS-10') return scorePSS10(answers);
+  if (id === asrs6.id) return scoreAsrs6(answers);
   return { total_score: answers.reduce((sum, value) => sum + value, 0), risk_level: 'unknown' };
 };
 
 const summaryLanguages = {
-  pt: { name: 'Portuguese', fallback: 'Obrigado por completar a avaliação. Os seus resultados foram registados para acompanhar o seu bem-estar.' },
+  pt: { name: 'European Portuguese (pt-PT)', fallback: 'Obrigado por preencher o questionário. Os seus resultados foram registados para poder acompanhar o seu bem-estar.' },
   en: { name: 'English', fallback: 'Thank you for completing the assessment. Your results were saved to help you track your wellbeing.' },
   es: { name: 'Spanish', fallback: 'Gracias por completar la evaluación. Sus resultados se han guardado para ayudarle a seguir su bienestar.' },
   fr: { name: 'French', fallback: 'Merci d’avoir terminé l’évaluation. Vos résultats ont été enregistrés pour vous aider à suivre votre bien-être.' },
@@ -105,15 +108,11 @@ export const submitAssessment = catchAsync(async (req, res) => {
   }
   const score_data = scoreAssessment(questionnaire.id, answers);
   
-  // Format answers for AI
-  const formattedAnswers = answers.map(val => {
-    const opt = questionnaire.options.find(o => o.value === val);
-    return opt ? opt.text : val;
-  });
-
-  let ai_summary = await generateAISummary(questionnaire.name, score_data.risk_level, score_data.total_score, formattedAnswers, questionnaire.questions, language);
-  if (!ai_summary) {
-    ai_summary = summaryLanguages[language].fallback;
+  let ai_summary = null;
+  if (questionnaire.id !== asrs6.id) {
+    const formattedAnswers = answers.map(value => questionnaire.options.find(option => option.value === value).text);
+    ai_summary = await generateAISummary(questionnaire.name, score_data.risk_level, score_data.total_score, formattedAnswers, questionnaire.questions, language)
+      || summaryLanguages[language].fallback;
   }
 
   const assessment = {
@@ -127,7 +126,14 @@ export const submitAssessment = catchAsync(async (req, res) => {
     ai_summary,
     created_at: new Date().toISOString()
   };
-  await checked(req.supabase.from('assessments').insert(assessment));
+  const insert = await req.supabase.from('assessments').insert(assessment);
+  if (questionnaire.id === asrs6.id && insert.error?.code === '23514'
+    && /assessments_(questionnaire|risk_level)_check/.test(insert.error.message || '')) {
+    const error = new AppError('The ASRS questionnaire cannot be saved until the database is updated.', 503);
+    error.errorCode = 'ASSESSMENT_SCHEMA_UPDATE_REQUIRED';
+    throw error;
+  }
+  await checked(insert);
 
   return res.status(201).json({ assessment, score_data, ai_summary: assessment.ai_summary });
 });

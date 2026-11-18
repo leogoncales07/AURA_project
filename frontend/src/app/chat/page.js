@@ -15,7 +15,7 @@ const QUICK_REPLIES = [
 ];
 
 export default function ChatPage() {
-    const { t } = useI18n();
+    const { t, locale } = useI18n();
     const router = useRouter();
     
     const [threads, setThreads] = useState([]);
@@ -116,7 +116,7 @@ export default function ChatPage() {
         setSending(true);
 
         try {
-            const { data, error } = await api.chat(userId, text, currentThreadId);
+            const { data, error } = await api.chat(userId, text, currentThreadId, locale);
 
             if (data && data.response) {
                 // If this is a brand new thread, refresh the list and lock its ID

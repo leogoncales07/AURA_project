@@ -40,6 +40,9 @@ globalThis.fetch = async (input, options = {}) => {
   }
   if (url.pathname.includes('/auth/v1/admin/users/')) return failDelete ? json({ msg: 'Delete failed' }, 500) : json({});
   if (url.pathname === '/auth/v1/recover') return recoveryFailure ? json({ error_code: recoveryFailure.code, msg: 'Email delivery failed' }, recoveryFailure.status) : json({});
+  if (failTable === 'asrsConstraint' && url.pathname.endsWith('/assessments') && method === 'POST') {
+    return json({ code: '23514', message: 'new row violates check constraint "assessments_questionnaire_check"' }, 400);
+  }
   if (failTable && url.pathname.endsWith('/' + failTable)) return json({ code: '42P01', message: 'Unavailable' }, 503);
   const progressTable = progressRecords[url.pathname.split('/').at(-1)];
   if (progressTable) {
@@ -157,6 +160,12 @@ test('assessment summary follows the selected language on web and mobile request
     assert.match(geminiRequest.contents[0].parts[0].text, /Have you been feeling cheerful/);
     assert.doesNotMatch(geminiRequest.contents[0].parts[0].text, /Tem-se sentido alegre/);
 
+    const portuguese = await call('/assessments/submit', {
+      user_id: alice, questionnaire_id: 'WHO-5', answers: Array(5).fill(4), language: 'pt',
+    });
+    assert.equal(portuguese.status, 201);
+    assert.match(geminiRequest.systemInstruction.parts[0].text, /only in European Portuguese \(pt-PT\)/);
+
     process.env.GEMINI_ENABLED = 'false';
     const german = await call('/assessments/submit', {
       user_id: alice, questionnaire_id: 'WHO-5', answers: Array(5).fill(4), language: 'de',
@@ -169,6 +178,86 @@ test('assessment summary follows the selected language on web and mobile request
   } finally {
     if (previousKey === undefined) delete process.env.G_KEY; else process.env.G_KEY = previousKey;
     if (previousEnabled === undefined) delete process.env.GEMINI_ENABLED; else process.env.GEMINI_ENABLED = previousEnabled;
+  }
+});
+
+test('ASRS uses the official six-item scoring and keeps answers out of Gemini', async () => {
+  const previousKey = process.env.G_KEY;
+  const previousEnabled = process.env.GEMINI_ENABLED;
+  try {
+    process.env.G_KEY = 'test-key';
+    process.env.GEMINI_ENABLED = 'true';
+    geminiRequest = null;
+
+    for (const language of ['pt', 'en', 'es', 'fr', 'de']) {
+      const form = await call(`/questionnaires/ASRS-6?lang=${language}`);
+      assert.equal(form.status, 200);
+      assert.equal(form.body.questions.length, 6);
+      assert.equal(form.body.options.length, 5);
+      assert.deepEqual(form.body.shadedFrom, [2, 2, 2, 3, 3, 3]);
+      assert.match(form.body.attribution, /New York University.*Harvard College/);
+      if (language === 'pt') {
+        assert.match(form.body.name, /PHDA/);
+        assert.match(form.body.questions[0], /detalhes de um projeto/);
+        assert.match(form.body.attribution, /Mariana Rigueiro Neves/);
+      }
+    }
+
+    const submit = answers => call('/assessments/submit', {
+      user_id: alice, questionnaire_id: 'ASRS-6', answers, language: 'fr',
+    });
+    const below = await submit([2, 2, 2, 2, 2, 2]);
+    assert.equal(below.status, 201);
+    assert.deepEqual(below.body.score_data, { total_score: 3, risk_level: 'screen_negative' });
+    const atThreshold = await submit([2, 2, 1, 3, 3, 2]);
+    assert.equal(atThreshold.status, 201);
+    assert.deepEqual(atThreshold.body.score_data, { total_score: 4, risk_level: 'screen_positive' });
+    assert.equal(atThreshold.body.assessment.language, 'fr');
+    assert.equal(atThreshold.body.ai_summary, null);
+    assert.equal(geminiRequest, null);
+    assert.equal((await submit([2, 2, 2, 3, 3, 5])).status, 400);
+    assert.equal((await submit([2, 2, 2, 3, 3])).status, 400);
+  } finally {
+    if (previousKey === undefined) delete process.env.G_KEY; else process.env.G_KEY = previousKey;
+    if (previousEnabled === undefined) delete process.env.GEMINI_ENABLED; else process.env.GEMINI_ENABLED = previousEnabled;
+  }
+});
+
+test('companion uses the selected language for the model and the offline reply', async () => {
+  const previousKey = process.env.G_KEY;
+  const previousEnabled = process.env.GEMINI_ENABLED;
+  try {
+    process.env.G_KEY = 'test-key';
+    process.env.GEMINI_ENABLED = 'true';
+    geminiRequest = null;
+    const english = await call('/companion/chat', { user_id: alice, message: 'Oi', language: 'en' });
+    assert.equal(english.status, 200);
+    assert.match(geminiRequest.systemInstruction.parts[0].text, /only in English/);
+    assert.equal(geminiRequest.contents.at(-1).parts[0].text, 'Oi');
+
+    const portuguese = await call('/companion/chat', { user_id: alice, message: 'Olá', language: 'pt' });
+    assert.equal(portuguese.status, 200);
+    assert.match(geminiRequest.systemInstruction.parts[0].text, /only in European Portuguese \(pt-PT\)/);
+
+    process.env.GEMINI_ENABLED = 'false';
+    const french = await call('/companion/chat', { user_id: alice, message: 'Ok', language: 'fr' });
+    assert.equal(french.status, 200);
+    assert.match(french.body.response, /^Merci/);
+  } finally {
+    if (previousKey === undefined) delete process.env.G_KEY; else process.env.G_KEY = previousKey;
+    if (previousEnabled === undefined) delete process.env.GEMINI_ENABLED; else process.env.GEMINI_ENABLED = previousEnabled;
+  }
+});
+test('ASRS reports the required schema update when the database rejects the questionnaire', async () => {
+  failTable = 'asrsConstraint';
+  try {
+    const result = await call('/assessments/submit', {
+      user_id: alice, questionnaire_id: 'ASRS-6', answers: Array(6).fill(0), language: 'pt',
+    });
+    assert.equal(result.status, 503);
+    assert.equal(result.body.error.code, 'ASSESSMENT_SCHEMA_UPDATE_REQUIRED');
+  } finally {
+    failTable = '';
   }
 });
 test('database outages produce an error instead of false success or local fallback', async () => {

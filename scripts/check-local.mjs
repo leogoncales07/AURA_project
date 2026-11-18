@@ -42,7 +42,7 @@ for (const page of ['privacy', 'terms']) {
   const response = await fetch(web + '/' + page);
   assert.equal(response.status, 200);
   const text = await response.text();
-  assert.ok(text.includes('Leonardo Pierre Gonçales e Matheus Esaka Silva'));
-  assert.ok(text.includes('leogoncales07@gmail.com'));
+  assert.ok(text.includes('Leonardo Pierre Gonçales e Matheus Esaka Oliveira da Silva'));
+  assert.ok(text.includes('projetoaura2026@gmail.com'));
 }
 console.log(JSON.stringify({ health: 'ok', schoolDemo, standalone: 'ok', staticAsset: 'ok', approvedAudio: 'verified', quarantinedAudio: 'not-distributed', legalPages: 'ok', cors: 'ok' }));

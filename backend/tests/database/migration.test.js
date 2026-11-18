@@ -8,6 +8,7 @@ const bob = '22222222-2222-4222-8222-222222222222';
 let db;
 const migration = await fs.readFile(new URL('../../src/db/migrations/20261026_durable_wellness.sql', import.meta.url), 'utf8');
 const progressMigration = await fs.readFile(new URL('../../src/db/migrations/20261101_progress.sql', import.meta.url), 'utf8');
+const asrsMigration = await fs.readFile(new URL('../../src/db/migrations/20261118_asrs6.sql', import.meta.url), 'utf8');
 async function asUser(id) {
   await db.exec('RESET ROLE; SET ROLE authenticated;');
   await db.query("SELECT set_config('request.jwt.claim.sub', $1, false)", [id]);
@@ -38,6 +39,7 @@ before(async () => {
   await db.query('INSERT INTO auth.users(id, raw_user_meta_data) VALUES ($1, $2)', [alice, { name: 'Alice' }]);
   await db.exec(migration);
   await db.exec(progressMigration);
+  await db.exec(asrsMigration);
   await db.query('INSERT INTO auth.users(id, raw_user_meta_data) VALUES ($1, $2)', [bob, { name: 'Bob' }]);
 });
 after(async () => { await db?.close(); });
@@ -47,7 +49,26 @@ test('migration runs in PostgreSQL and can be reapplied without losing data', as
   assert.deepEqual(rows, [{ id: alice, name: 'Alice' }, { id: bob, name: 'Bob' }]);
   await db.exec(migration);
   await db.exec(progressMigration);
+  await db.exec(asrsMigration);
   assert.equal((await db.query('SELECT count(*)::int AS total FROM public.users')).rows[0].total, 2);
+});
+test('the ASRS migration preserves existing scores and can be reapplied with ASRS data', async () => {
+  await asUser(alice);
+  await db.query(`
+    INSERT INTO public.assessments(user_id, questionnaire, answers, total_score, risk_level, language)
+    VALUES ($1, 'PSS-10', '[]', 12, 'low', 'en'),
+           ($1, 'ASRS-6', '[2,2,1,3,3,2]', 4, 'screen_positive', 'fr'),
+           ($1, 'ASRS-6', '[0,0,0,0,0,0]', 0, 'screen_negative', 'pt')`, [alice]);
+  await db.exec('RESET ROLE');
+  await db.exec(asrsMigration);
+  await asUser(alice);
+  const { rows } = await db.query('SELECT questionnaire, total_score, risk_level FROM public.assessments ORDER BY total_score');
+  assert.deepEqual(rows, [
+    { questionnaire: 'ASRS-6', total_score: 0, risk_level: 'screen_negative' },
+    { questionnaire: 'ASRS-6', total_score: 4, risk_level: 'screen_positive' },
+    { questionnaire: 'PSS-10', total_score: 12, risk_level: 'low' },
+  ]);
+  await db.query('DELETE FROM public.assessments');
 });
 test('atomic daily and sleep functions preserve other measurements', async () => {
   await asUser(alice);

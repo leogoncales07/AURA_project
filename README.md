@@ -1,6 +1,6 @@
 # AURA
 
-Aplicação de bem-estar desenvolvida como Prova de Aptidão Profissional (PAP) por **Leonardo Pierre Gonçales e Matheus Esaka Silva**. Inclui registos de humor e sono, avaliações, meditações, relatórios e um companion com IA.
+Aplicação de bem-estar desenvolvida como Prova de Aptidão Profissional (PAP) por **Leonardo Pierre Gonçales e Matheus Esaka Oliveira da Silva**. Inclui registos de humor e sono, avaliações, meditações, relatórios e um companion com IA.
 
 A prioridade é completar e testar o projeto. A publicação fica para uma fase posterior, quando o professor disponibilizar o domínio e as licenças.
 

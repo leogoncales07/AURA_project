@@ -71,16 +71,16 @@ CREATE TABLE IF NOT EXISTS user_sessions (
 );
 
 -- ─── Assessment Results ──────────────────────────────────────
--- PHQ-9, GAD-7, WHO-5, PSS questionnaire results.
+-- Questionnaire screening results.
 CREATE TABLE IF NOT EXISTS assessments (
     id              UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     session_id      UUID REFERENCES user_sessions(id) ON DELETE CASCADE,
     user_id         TEXT NOT NULL,
     questionnaire   TEXT NOT NULL
-                    CHECK (questionnaire IN ('PHQ-9', 'GAD-7', 'WHO-5', 'PSS')),
+                    CHECK (questionnaire IN ('PHQ-9', 'GAD-7', 'WHO-5', 'PSS', 'PSS-10', 'ASRS-6')),
     answers         JSONB NOT NULL,
     total_score     INT,
-    risk_level      TEXT CHECK (risk_level IN ('low', 'moderate', 'high', 'critical')),
+    risk_level      TEXT CHECK (risk_level IN ('low', 'moderate', 'high', 'critical', 'screen_negative', 'screen_positive')),
     ai_summary      TEXT,
     created_at      TIMESTAMPTZ DEFAULT now()
 );
