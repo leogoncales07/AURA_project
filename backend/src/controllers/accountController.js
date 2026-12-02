@@ -1,6 +1,6 @@
 import { catchAsync } from '../utils/catchAsync.js';
 import { AppError } from '../utils/appError.js';
-import pool from '../db/db.js';
+import { queryForUser } from '../db/db.js';
 import { cache } from '../services/cacheService.js';
 import { z } from 'zod';
 import sharp from 'sharp';
@@ -69,7 +69,7 @@ export const uploadAvatar = catchAsync(async (req, res, next) => {
   const fileName = req.file.filename;
 
   // 1) Get old avatar to delete
-  const userRes = await pool.query('SELECT avatar_url FROM users WHERE id = $1', [userId]);
+  const userRes = await queryForUser(userId, 'SELECT avatar_url FROM users WHERE id = $1', [userId]);
   const oldAvatarUrl = userRes.rows[0].avatar_url;
 
   // 2) Upload to Supabase Storage
@@ -87,7 +87,7 @@ export const uploadAvatar = catchAsync(async (req, res, next) => {
     .getPublicUrl(fileName);
 
   // 3) Update User in DB
-  await pool.query('UPDATE users SET avatar_url = $1 WHERE id = $2', [publicUrl, userId]);
+  await queryForUser(userId, 'UPDATE users SET avatar_url = $1 WHERE id = $2', [publicUrl, userId]);
 
   // 4) Delete old avatar from storage if exists
   if (oldAvatarUrl) {
@@ -106,13 +106,13 @@ export const uploadAvatar = catchAsync(async (req, res, next) => {
 export const deleteAvatar = catchAsync(async (req, res, next) => {
   const userId = req.user.id;
 
-  const userRes = await pool.query('SELECT avatar_url FROM users WHERE id = $1', [userId]);
+  const userRes = await queryForUser(userId, 'SELECT avatar_url FROM users WHERE id = $1', [userId]);
   const avatarUrl = userRes.rows[0].avatar_url;
 
   if (avatarUrl) {
     const fileName = avatarUrl.split('/').pop();
     await supabase.storage.from('avatars').remove([fileName]);
-    await pool.query('UPDATE users SET avatar_url = NULL WHERE id = $1', [userId]);
+    await queryForUser(userId, 'UPDATE users SET avatar_url = NULL WHERE id = $1', [userId]);
     await cache.del(`user_profile:${userId}`);
   }
 

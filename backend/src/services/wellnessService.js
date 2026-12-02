@@ -1,4 +1,5 @@
 import { AppError } from '../utils/appError.js';
+import { phpDatabaseEnabled, readSleepWithPhp } from './phpDatabaseService.js';
 
 export async function checked(request) {
   const { data, error } = await request;
@@ -27,6 +28,9 @@ export const wellness = (client, userId) => ({
       .order('created_at', { ascending: false }).order('id'), limit));
   },
   async sleep(limit = Infinity) {
+    if (process.env.AURA_SLEEP_PHP && !phpDatabaseEnabled()) {
+      return timestamped(await readSleepWithPhp(userId, limit));
+    }
     return timestamped(await readAll(() => client.from('sleep_logs').select('*').eq('user_id', userId)
       .order('created_at', { ascending: false }).order('id'), limit));
   },

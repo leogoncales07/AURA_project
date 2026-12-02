@@ -18,23 +18,23 @@ function reportInput(input) {
 
 export const getProgress = catchAsync(async (req, res) => {
   const timeZone = timezone.parse(req.query.time_zone);
-  const [data, reports] = await Promise.all([readProgress(req.supabase, req.user.id), wellness(req.supabase, req.user.id).reports()]);
+  const [data, reports] = await Promise.all([readProgress(req.database, req.user.id), wellness(req.database, req.user.id).reports()]);
   res.set('Cache-Control', 'no-store').json({ entries: journeyEntries(data, timeZone), reports });
 });
 
 export const previewReport = catchAsync(async (req, res) => {
   const { period, time_zone } = reportInput(req.query);
-  const data = await readProgress(req.supabase, req.user.id);
+  const data = await readProgress(req.database, req.user.id);
   res.set('Cache-Control', 'no-store').json({ snapshot: monthlySnapshot(data, period, time_zone) });
 });
 
 export const saveReport = catchAsync(async (req, res) => {
   const body = reportOptions.extend({ id: z.string().uuid() }).strict().parse(req.body);
   const { period, time_zone } = reportInput(body);
-  const table = () => req.supabase.from('wellness_reports');
+  const table = () => req.database.from('wellness_reports');
   const existing = await checked(table().select('*').eq('user_id', req.user.id).eq('id', body.id).maybeSingle());
   if (existing) return res.json({ report: existing });
-  const data = await readProgress(req.supabase, req.user.id);
+  const data = await readProgress(req.database, req.user.id);
   const snapshot = monthlySnapshot(data, period, time_zone);
   await checked(table().upsert({ id: body.id, user_id: req.user.id, period, snapshot }, { onConflict: 'id', ignoreDuplicates: true }));
   const report = await checked(table().select('*').eq('user_id', req.user.id).eq('id', body.id).maybeSingle());
@@ -44,7 +44,7 @@ export const saveReport = catchAsync(async (req, res) => {
 
 export const deleteReport = catchAsync(async (req, res) => {
   const id = z.string().uuid().parse(req.params.id);
-  const rows = await checked(req.supabase.from('wellness_reports').delete().eq('user_id', req.user.id).eq('id', id).select('id'));
+  const rows = await checked(req.database.from('wellness_reports').delete().eq('user_id', req.user.id).eq('id', id).select('id'));
   if (!rows.length) throw new AppError('Report not found', 404);
   res.json({ success: true });
 });
@@ -59,8 +59,8 @@ export const completeMeditation = catchAsync(async (req, res) => {
   }).strict().refine(value => value.practiced_seconds >= value.duration_seconds * .9 && value.practiced_seconds <= value.duration_seconds + 2,
     'Complete the practice before saving it').parse(req.body);
   const { user_id, ...record } = input;
-  await checked(req.supabase.from('meditation_sessions').upsert({ ...record, user_id: req.user.id }, { onConflict: 'id', ignoreDuplicates: true }));
-  const session = await checked(req.supabase.from('meditation_sessions').select('*').eq('user_id', req.user.id).eq('id', record.id).maybeSingle());
+  await checked(req.database.from('meditation_sessions').upsert({ ...record, user_id: req.user.id }, { onConflict: 'id', ignoreDuplicates: true }));
+  const session = await checked(req.database.from('meditation_sessions').select('*').eq('user_id', req.user.id).eq('id', record.id).maybeSingle());
   if (!session) throw new AppError('Practice could not be saved. Please try again.', 409);
   res.status(201).json({ session });
 });
@@ -68,13 +68,13 @@ export const completeMeditation = catchAsync(async (req, res) => {
 export const editReflection = catchAsync(async (req, res) => {
   const id = z.string().uuid().parse(req.params.id);
   const { text } = z.object({ text: z.string().trim().min(1).max(6000) }).strict().parse(req.body);
-  const reflection = await checked(req.supabase.from('reflections').update({ text }).eq('user_id', req.user.id).eq('id', id).select('*').maybeSingle());
+  const reflection = await checked(req.database.from('reflections').update({ text }).eq('user_id', req.user.id).eq('id', id).select('*').maybeSingle());
   if (!reflection) throw new AppError('Reflection not found', 404);
   res.json({ reflection });
 });
 export const deleteReflection = catchAsync(async (req, res) => {
   const id = z.string().uuid().parse(req.params.id);
-  const rows = await checked(req.supabase.from('reflections').delete().eq('user_id', req.user.id).eq('id', id).select('id'));
+  const rows = await checked(req.database.from('reflections').delete().eq('user_id', req.user.id).eq('id', id).select('id'));
   if (!rows.length) throw new AppError('Reflection not found', 404);
   res.json({ success: true });
 });

@@ -23,12 +23,12 @@ const defaults = { theme: 'dark', accent_color: 'violet', sleep_target_hours: 8,
   daily_reminder_time: '21:00', notif_intensity: 2, push_enabled: false };
 
 export const getSettings = catchAsync(async (req, res) => {
-  const row = await checked(req.supabase.from('app_settings').select('preferences').eq('user_id', req.user.id).maybeSingle());
+  const row = await checked(req.database.from('app_settings').select('preferences').eq('user_id', req.user.id).maybeSingle());
   res.json({ status: 'success', data: { ...defaults, ...row?.preferences } });
 });
 
 export const updateSettings = catchAsync(async (req, res) => {
   const payload = settingsSchema.parse(req.body);
-  const preferences = await checked(req.supabase.rpc('save_app_settings', { payload }));
+  const preferences = await checked(req.database.rpc('save_app_settings', { payload }));
   res.json({ status: 'success', data: { ...defaults, ...preferences } });
 });

@@ -1,7 +1,7 @@
 import speakeasy from 'speakeasy';
 import { catchAsync } from '../utils/catchAsync.js';
 import { cache } from '../services/cacheService.js';
-import pool from '../db/db.js';
+import { queryForUser } from '../db/db.js';
 import { encrypt } from '../utils/crypto.js';
 import { AppError } from '../utils/appError.js';
 
@@ -47,7 +47,7 @@ export const verifySetup2FA = catchAsync(async (req, res, next) => {
 
   const encryptedSecret = JSON.stringify(encrypt(pending.secret));
   
-  await pool.query(
+  await queryForUser(userId,
     `INSERT INTO user_security (user_id, totp_secret, totp_enabled, totp_enabled_at, backup_codes) 
      VALUES ($1, $2, true, NOW(), $3)
      ON CONFLICT (user_id) DO UPDATE SET totp_secret = $2, totp_enabled = true, totp_enabled_at = NOW(), backup_codes = $3`,
@@ -56,7 +56,7 @@ export const verifySetup2FA = catchAsync(async (req, res, next) => {
 
   await cache.del(`2fa_setup:${userId}`);
   
-  await pool.query(
+  await queryForUser(userId,
     'INSERT INTO audit_log (user_id, action) VALUES ($1, $2)',
     [userId, '2fa.enabled']
   );

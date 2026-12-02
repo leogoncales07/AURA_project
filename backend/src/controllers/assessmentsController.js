@@ -126,7 +126,7 @@ export const submitAssessment = catchAsync(async (req, res) => {
     ai_summary,
     created_at: new Date().toISOString()
   };
-  const insert = await req.supabase.from('assessments').insert(assessment);
+  const insert = await req.database.from('assessments').insert(assessment);
   if (questionnaire.id === asrs6.id && insert.error?.code === '23514'
     && /assessments_(questionnaire|risk_level)_check/.test(insert.error.message || '')) {
     const error = new AppError('The ASRS questionnaire cannot be saved until the database is updated.', 503);
@@ -139,6 +139,6 @@ export const submitAssessment = catchAsync(async (req, res) => {
 });
 
 export const getAssessmentHistory = catchAsync(async (req, res) => {
-  const assessments = await wellness(req.supabase, req.user.id).assessments();
+  const assessments = await wellness(req.database, req.user.id).assessments();
   res.status(200).json({ assessments });
 });

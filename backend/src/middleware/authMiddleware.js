@@ -3,6 +3,8 @@ import { pino } from 'pino';
 import { catchAsync } from '../utils/catchAsync.js';
 import { AppError } from '../utils/appError.js';
 import supabase, { createUserClient } from '../services/supabaseService.js';
+import { createPhpDataClient } from '../services/phpDataClient.js';
+import { phpDatabaseEnabled } from '../services/phpDatabaseService.js';
 
 const logger = pino({ transport: { target: 'pino-pretty' } });
 
@@ -34,7 +36,7 @@ export const protect = catchAsync(async (req, res, next) => {
     current_token_hash: crypto.createHash('sha256').update(token).digest('hex'),
   };
   req.accessToken = token;
-  req.supabase = createUserClient(token);
+  req.database = phpDatabaseEnabled() ? createPhpDataClient(user.id) : createUserClient(token);
   next();
 });
 

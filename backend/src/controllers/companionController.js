@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { checked, wellness } from '../services/wellnessService.js';
 import { generateText } from '../services/geminiService.js';
 
-const store = (req) => wellness(req.supabase, req.user.id);
+const store = (req) => wellness(req.database, req.user.id);
 const limitFor = (req, fallback) => Math.max(1, Math.min(10000, Number.parseInt(req.query.limit, 10) || fallback));
 
 const replyLanguages = {
@@ -217,7 +217,7 @@ export const chat = catchAsync(async (req, res, next) => {
     thread.messages = thread.messages.slice(-50);
   }
 
-  await checked(req.supabase.from('conversations').insert([
+  await checked(req.database.from('conversations').insert([
     { user_id: req.user.id, agent_type: 'CompanionBot', conversation_id: thread.id, title: thread.title, role: 'user', message, created_at: timestamp },
     { user_id: req.user.id, agent_type: 'CompanionBot', conversation_id: thread.id, title: thread.title, role: 'assistant', message: responseText, created_at: new Date(Date.now() + 1).toISOString() },
   ]));
@@ -274,7 +274,7 @@ export const deleteConversation = catchAsync(async (req, res, next) => {
     return next(new AppError('Missing parameters', 400));
   }
 
-  const deleted = await checked(req.supabase.from('conversations').delete()
+  const deleted = await checked(req.database.from('conversations').delete()
     .eq('user_id', req.user.id).eq('conversation_id', conversationId).select('id'));
   if (!deleted.length) return next(new AppError('Conversation not found', 404));
   res.status(200).json({ success: true, message: 'Conversation deleted' });

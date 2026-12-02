@@ -1,12 +1,12 @@
 import { catchAsync } from '../utils/catchAsync.js';
-import pool from '../db/db.js';
+import { queryForUser } from '../db/db.js';
 import { encrypt } from '../utils/crypto.js';
 import { AppError } from '../utils/appError.js';
 
 export const getIntegrations = catchAsync(async (req, res, next) => {
   const userId = req.user.id;
   
-  const result = await pool.query(
+  const result = await queryForUser(userId,
     'SELECT provider, provider_email, connected_at FROM oauth_connections WHERE user_id = $1',
     [userId]
   );
@@ -43,12 +43,12 @@ export const disconnectProvider = catchAsync(async (req, res, next) => {
   const userId = req.user.id;
   const { provider } = req.params;
 
-  await pool.query(
+  await queryForUser(userId,
     'DELETE FROM oauth_connections WHERE user_id = $1 AND provider = $2',
     [userId, provider]
   );
   
-  await pool.query(
+  await queryForUser(userId,
     'INSERT INTO audit_log (user_id, action, metadata) VALUES ($1, $2, $3)',
     [userId, 'integration.disconnected', JSON.stringify({ provider })]
   );
