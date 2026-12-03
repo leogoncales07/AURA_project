@@ -1,5 +1,15 @@
 # AURA — estado da preparação para produção
 
+## APK escolar Android — 03/12/2026
+
+O professor dispensou a publicação nas lojas. O utilizador confirmou instalação direta em Android e API no computador da apresentação, na mesma rede Wi-Fi. Autorizou explicitamente o envio da cópia limpa do mobile ao Expo para compilação.
+
+Foi concluída a build interna `school-apk` com ID `00e2dff3-0ada-4a81-8a8f-b3d139f98c64`. O APK está em `outputs/apk/AURA-escolar-00e2dff3.apk` (cerca de 127 MB), versão 1.0.0, pacote `com.aura.mentalhealth`, Android mínimo API 24. SHA-256: `5d146f2e2f7092497f63173bf21aaf01ab471e7d30953ce2a3b6b3bd444aef5f`.
+
+O arquivo foi verificado: integridade ZIP, executável Android, bundle JavaScript independente do Metro, aplicação sem depuração, permissão de notificações, HTTP local autorizado e três WAV aprovados conferidos pelos hashes. A API e a web responderam HTTP 200 em `192.168.68.51`, endereço incorporado nesta build. A instalação e o funcionamento num Android físico continuam por validar; a compilação não comprova áudio em segundo plano ou entrega dos lembretes no dispositivo.
+
+O APK não exige Expo Go nem conta Expo no telemóvel. `START_APK_SERVER.bat` inicia os servidores locais sem Metro. Se o IP mudar, recompilar antes de usar. A recuperação por e-mail continua dependente do URL web configurado no backend e autorizado no Supabase; o endereço atual `127.0.0.1` não pode ser aberto a partir do telemóvel. As instruções acompanham o APK em `outputs/apk/INSTALAR_AURA.txt`.
+
 ## Preparação de publicação — 06/11/2026
 
 Foi criado `docs/RELEASE_PLAN.md`, separando demonstração escolar, teste público e lançamento nas lojas. A página inicial passou a ter uma secção móvel configurável: sem listagens oficiais mostra apenas que as aplicações estão em preparação; os links só aparecem para URLs HTTPS válidos de Google Play ou App Store. Foram também retiradas da apresentação pública afirmações de terapeuta, acompanhamento médico, precisão clínica e efeitos instantâneos nos cinco idiomas, incluindo a app móvel. Os exercícios foram reescritos como adaptações educativas, ganharam avisos de segurança e as referências estão registadas em `docs/CONTENT_REFERENCES.md`. Os MP3 de origem não documentada deixaram de ser distribuídos e foram substituídos por ambientes procedurais originais aprovados.

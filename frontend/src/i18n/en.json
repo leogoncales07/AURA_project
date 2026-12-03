@@ -7,6 +7,16 @@
         "daily_quote": "your sanctuary of peace."
     },
     "landing": {
+        "apkIntro": "install AURA on Android using the APK file. Expo Go is not required.",
+        "apkDownload": "Download APK",
+        "apkQrTitle": "QR code to download the AURA APK",
+        "apkScan": "Scan with your phone camera to install.",
+        "apkRequirements": "Android 7.0 or later · about {size} MB. Open the downloaded file to install.",
+        "apkConnection": "For the presentation, join the same Wi-Fi network as the computer running the AURA server, with internet access.",
+        "apkCopy": "Copy link",
+        "apkCopied": "Link copied.",
+        "apkCopyFailed": "Select and copy the address below.",
+        "apkLinkLabel": "Direct link to open or share:",
         "login": "enter",
         "heroTitle": "your sanctuary for mental clarity.",
         "heroSubtitle": "a private space to log your wellbeing, reflect and take guided pauses.",

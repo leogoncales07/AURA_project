@@ -4,6 +4,17 @@
     "appVersionSource": "remote"
   },
   "build": {
+    "school-apk": {
+      "distribution": "internal",
+      "developmentClient": false,
+      "environment": "preview",
+      "env": {
+        "AURA_BUILD_TARGET": "school-apk"
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    },
     "development": {
       "developmentClient": true,
       "distribution": "internal",

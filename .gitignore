@@ -24,6 +24,7 @@ backend/data/
 *.tsbuildinfo
 coverage/
 *.bak
+outputs/apk/*.apk
 
 
 # ===== IDE =====

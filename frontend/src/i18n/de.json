@@ -7,6 +7,16 @@
         "daily_quote": "dein Heiligtum des Friedens."
     },
     "landing": {
+        "apkIntro": "installiere AURA auf Android über die APK-Datei. Expo Go ist nicht erforderlich.",
+        "apkDownload": "APK herunterladen",
+        "apkQrTitle": "QR-Code zum Herunterladen der AURA-APK",
+        "apkScan": "Zum Installieren mit der Handykamera scannen.",
+        "apkRequirements": "Android 7.0 oder neuer · etwa {size} MB. Öffne die heruntergeladene Datei zur Installation.",
+        "apkConnection": "Verbinde dich für die Präsentation mit demselben WLAN wie der Computer mit dem laufenden AURA-Server und Internetzugang.",
+        "apkCopy": "Link kopieren",
+        "apkCopied": "Link kopiert.",
+        "apkCopyFailed": "Markiere und kopiere die Adresse unten.",
+        "apkLinkLabel": "Direkter Link zum Öffnen oder Teilen:",
         "login": "Anmelden",
         "heroTitle": "Dein digitaler Zufluchtsort.",
         "heroSubtitle": "Ein privater Ort, um dein Wohlbefinden festzuhalten, zu reflektieren und angeleitete Pausen zu machen.",

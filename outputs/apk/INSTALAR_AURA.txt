@@ -1,0 +1,38 @@
+AURA — APK escolar Android
+
+Ficheiro: AURA-escolar-00e2dff3.apk
+Versão: 1.0.0
+Android mínimo: 7.0 (API 24)
+Compilação Expo: 00e2dff3-0ada-4a81-8a8f-b3d139f98c64
+Data: 03/12/2026
+
+Instalação:
+1. Copiar o APK para o telemóvel Android e abrir o ficheiro.
+2. Se o Android pedir, permitir a instalação pela aplicação usada para abrir este APK.
+3. Abrir a AURA. Não é necessário Expo Go nem conta Expo no telemóvel.
+
+Ligação:
+- Ligar o computador e os telemóveis à mesma rede Wi-Fi, com internet.
+- No computador, iniciar START_APK_SERVER.bat, caso os servidores ainda não estejam ligados.
+- Este APK usa a API em http://192.168.68.51:8000 e a web em http://192.168.68.51:3000.
+- Confirmar no browser do telemóvel que http://192.168.68.51:8000/health responde antes de testar o login.
+- Se o IP do computador mudar, é necessário preparar e compilar outro APK.
+
+Verificado no ficheiro:
+- Pacote Android com código JavaScript incorporado, sem depender do Metro.
+- Três áudios aprovados incluídos e conferidos por SHA-256.
+- Permissão de notificações e acesso HTTP ao servidor local.
+- Aplicação release, sem modo de depuração.
+
+Ensaio ainda necessário num Android físico:
+- Login e registos de humor/sono.
+- Inquéritos, reflexões, relatórios e sincronização com a web.
+- Áudio com o ecrã bloqueado e botão de teste dos lembretes.
+- Chat: depende da configuração e disponibilidade do Gemini no backend.
+
+A recuperação de palavra-passe ainda aponta para a página no computador (127.0.0.1).
+Para abrir esse link no telemóvel, é necessário configurar o URL web acessível e o
+redirecionamento correspondente no Supabase, além de validar a página nesse ambiente.
+
+SHA-256 do APK:
+5d146f2e2f7092497f63173bf21aaf01ab471e7d30953ce2a3b6b3bd444aef5f

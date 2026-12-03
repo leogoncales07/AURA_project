@@ -16,6 +16,7 @@
     "framer-motion": "^12.38.0",
     "lucide-react": "^0.474.0",
     "next": "15.5.28",
+    "qrcode.react": "^4.2.0",
     "react": "19.0.0",
     "react-dom": "19.0.0",
     "tailwind-merge": "^3.0.1",
@@ -34,5 +35,7 @@
     "tailwindcss": "^4.0.0",
     "typescript": "^5.7.3"
   },
-  "overrides": { "postcss": "8.5.31" }
+  "overrides": {
+    "postcss": "8.5.31"
+  }
 }

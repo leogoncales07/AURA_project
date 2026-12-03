@@ -7,6 +7,16 @@
         "daily_quote": "tu santuario de paz."
     },
     "landing": {
+        "apkIntro": "instala AURA en Android con el archivo APK, sin necesidad de Expo Go.",
+        "apkDownload": "Descargar APK",
+        "apkQrTitle": "Código QR para descargar el APK de AURA",
+        "apkScan": "Escanea con la cámara del móvil para instalar.",
+        "apkRequirements": "Android 7.0 o posterior · unos {size} MB. Abre el archivo descargado para instalar.",
+        "apkConnection": "Para la presentación, usa la misma red Wi-Fi que el ordenador con el servidor AURA encendido y acceso a internet.",
+        "apkCopy": "Copiar enlace",
+        "apkCopied": "Enlace copiado.",
+        "apkCopyFailed": "Selecciona y copia la dirección de abajo.",
+        "apkLinkLabel": "Enlace directo para abrir o compartir:",
         "login": "Entrar",
         "heroTitle": "Tu refugio digital.",
         "heroSubtitle": "Un espacio privado para registrar tu bienestar, reflexionar y hacer pausas guiadas.",
