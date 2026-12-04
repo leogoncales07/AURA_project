@@ -60,6 +60,39 @@
   background: var(--bg-pill);
 }
 
+.topNavActions {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.downloadNavLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 8px 14px;
+  border: 1px solid var(--aura-border);
+  border-radius: var(--radius-full);
+  color: var(--aura-white);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.downloadNavLink:hover {
+  border-color: var(--aura-border-hover);
+  background: var(--bg-pill);
+}
+
+.downloadNavLink:focus-visible {
+  outline: 3px solid var(--aura-aurora-1);
+  outline-offset: 4px;
+}
+
 .hero {
   width: 100%;
   padding: 180px 40px 100px;
@@ -261,6 +294,7 @@
   background: var(--aura-depth);
   border: 1px solid var(--aura-border);
   border-radius: var(--radius-lg);
+  scroll-margin-top: 104px;
 }
 
 .storeIcon {
@@ -393,6 +427,18 @@
     padding: 16px 24px;
   }
 
+  .topNavActions {
+    gap: 8px;
+  }
+
+  .downloadNavLink {
+    padding-inline: 8px;
+  }
+
+  .downloadNavLabel {
+    display: none;
+  }
+
   .features {
     padding: 80px 24px;
   }
@@ -405,4 +451,30 @@
   .title {
     font-size: var(--text-2xl);
   }
+}
+
+@media (max-width: 400px) {
+  .topNav {
+    padding-inline: 12px;
+  }
+
+  .logoWrapper {
+    gap: 6px;
+  }
+
+  .loginLink {
+    padding-inline: 10px;
+  }
+}
+
+@media (max-width: 380px) {
+  .logoText {
+    display: none;
+  }
+}
+
+.mobileAppsInApp {
+  width: 100%;
+  margin-bottom: 0;
+  padding-inline: clamp(16px, 4vw, 40px);
 }

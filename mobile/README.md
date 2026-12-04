@@ -29,6 +29,14 @@ Após autenticar no Expo, compilar essa cópia com o perfil `school-apk`. Usar `
 
 Para utilizar o APK, ligar o telemóvel e o computador à mesma rede Wi-Fi e iniciar `START_APK_SERVER.bat` no computador. O telemóvel não precisa do Expo Go nem do Metro. O APK incorpora o IP escolhido na compilação; se o IP ou a rede mudar, preparar e compilar novamente antes da apresentação.
 
+Para uma demonstração em várias redes, usar o mesmo perfil com os endereços HTTPS estáveis da API e das páginas legais. Depois de confirmar que `/health` da API indica `schoolDemo: true`, preparar as fontes na raiz do projeto:
+
+```sh
+node scripts/prepare-school-apk.mjs --api-url=https://API_HOST --web-url=https://WEB_HOST
+```
+
+O telemóvel precisa de internet. Para distribuir o APK na sala, partilhar um QR code do link de download da build interna e testar a instalação num Android ligado a dados móveis. Ver [demonstração com API alojada](../docs/SCHOOL_DEMO_RUNBOOK.md#demonstração-com-api-alojada).
+
 A compilação não substitui o ensaio num Android físico: verificar login, registo de humor/sono, relatórios, áudio com ecrã bloqueado e o botão de teste dos lembretes. O link de recuperação de palavra-passe depende ainda do URL web configurado no backend e autorizado no Supabase; o endereço de loopback do computador não funciona no telemóvel.
 
 O separador Progresso inclui Visão geral, O meu percurso e Relatórios. Usa os mesmos dados e snapshots da web. As funções puras partilhadas ficam em `frontend/src/lib` e são incluídas pelo `metro.config.js`; manter a estrutura completa do repositório. Depois de atualizar esta configuração, reiniciar o Metro com `npm run start:go -- --clear`. Ver [funcionalidades e validação](../docs/PROGRESS.md).

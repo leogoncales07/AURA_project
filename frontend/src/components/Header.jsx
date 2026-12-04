@@ -1,11 +1,13 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
-import { Bell, User, Sun, Moon } from 'lucide-react';
+import { Bell, Download, User, Sun, Moon } from 'lucide-react';
+import styles from './Header.module.css';
 
 export default function Header({ title, scrolled }) {
     const router = useRouter();
@@ -14,11 +16,10 @@ export default function Header({ title, scrolled }) {
     const { user, initials } = useAuth();
 
     return (
-        <header style={{
+        <header className={styles.header} style={{
             height: '64px',
             display: 'flex',
             alignItems: 'center',
-            padding: '0 40px',
             position: 'sticky',
             top: 0,
             zIndex: 40,
@@ -106,6 +107,16 @@ export default function Header({ title, scrolled }) {
                             boxShadow: '0 0 6px var(--brand-primary)',
                         }} />
                     </button>
+
+                    <Link
+                        href="/download"
+                        className={styles.download}
+                        aria-label={t('landing.downloadApp')}
+                        title={t('landing.downloadApp')}
+                    >
+                        <Download size={18} strokeWidth={1.5} aria-hidden="true" />
+                        <span className={styles.downloadLabel}>{t('landing.downloadApp')}</span>
+                    </Link>
 
                     <div style={{ margin: '0 4px' }}>
                         <LanguageSwitcher />

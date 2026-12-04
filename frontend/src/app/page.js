@@ -1,5 +1,5 @@
 'use client';
-import { ArrowRight, ClipboardCheck, MessageCircleHeart, Wind } from 'lucide-react';
+import { ArrowRight, ClipboardCheck, Download, MessageCircleHeart, Wind } from 'lucide-react';
 
 import Link from "next/link";
 import AuraLogo from "@/components/AuraLogo";
@@ -30,7 +30,16 @@ export default function LandingPage() {
           <AuraLogo size={40} />
           <span className={styles.logoText}>AURA</span>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
+        <div className={styles.topNavActions}>
+          <a
+            href="#instalar-app"
+            className={styles.downloadNavLink}
+            aria-label={t('landing.downloadApp')}
+            title={t('landing.downloadApp')}
+          >
+            <Download size={18} aria-hidden="true" />
+            <span className={styles.downloadNavLabel}>{t('landing.downloadApp')}</span>
+          </a>
           <LanguageSwitcher />
           <ThemeToggle />
           <Link href="/login" passHref className={styles.loginLink}>

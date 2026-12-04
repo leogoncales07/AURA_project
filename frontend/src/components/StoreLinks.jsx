@@ -17,7 +17,7 @@ function verifiedStoreUrl(value, hostname) {
   }
 }
 
-export default function StoreLinks() {
+export default function StoreLinks({ inApp = false }) {
   const { t } = useI18n();
   const [copyStatus, setCopyStatus] = useState('');
   async function copyDownloadLink() {
@@ -40,7 +40,7 @@ export default function StoreLinks() {
   ].filter(store => store.href);
 
   return (
-    <section id="instalar-app" className={styles.mobileApps} aria-labelledby="mobile-apps-title">
+    <section id="instalar-app" className={`${styles.mobileApps} ${inApp ? styles.mobileAppsInApp : ''}`} aria-labelledby="mobile-apps-title">
       <div className={styles.storeIcon} aria-hidden="true"><Smartphone size={28} /></div>
       <h2 id="mobile-apps-title" className={styles.sectionTitle}>{t('landing.mobileTitle')}</h2>
       <p className={styles.sectionSubtitle}>

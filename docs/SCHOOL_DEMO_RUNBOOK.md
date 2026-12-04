@@ -92,6 +92,15 @@ O resultado deve indicar:
 
 Também é possível abrir `http://localhost:8000/health` e confirmar `"schoolDemo": true`.
 
+## Demonstração com API alojada
+
+Usar uma conta de alojamento autorizada pela escola e um projeto Supabase separado, com apenas contas e registos fictícios. Aplicar `backend/schema.sql` e as migrações para esse projeto. Desativar a inscrição pública no Supabase e criar a conta de demonstração previamente.
+
+1. Preparar e verificar a cópia de fontes com `scripts/prepare-release.mjs` e `scripts/verify-release.mjs`. Carregar apenas a cópia verificada para o repositório privado ligado ao alojamento.
+2. No serviço Node.js da API, definir o diretório `backend`, o comando de build `npm ci --omit=dev`, o arranque `npm start` e o teste de saúde `/health`. Configurar `NODE_ENV=production`, `AURA_SCHOOL_DEMO=true` e `GEMINI_ENABLED=false`. Guardar `S_URL`, `S_ANON` e `S_SERV` do projeto de demonstração no painel do serviço. Configurar `CORS_ORIGINS` com o endereço HTTPS da web quando ela usar esta API.
+3. Confirmar que `/health` abre por HTTPS e indica `schoolDemo: true`. Confirmar os links `/privacy` e `/terms` no endereço web escolhido para a demonstração.
+4. Preparar o APK com `--api-url` e `--web-url` conforme o [README do mobile](../mobile/README.md#apk-android-para-a-pap). Depois de compilar, testar a instalação e o login com dados móveis e gerar um QR code para o download do APK verificado.
+
 ## Durante a apresentação
 
 - Explicar que o chat é um sistema automático e que o Gemini está desligado neste modo.

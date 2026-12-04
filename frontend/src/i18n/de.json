@@ -7,6 +7,7 @@
         "daily_quote": "dein Heiligtum des Friedens."
     },
     "landing": {
+        "downloadApp": "App herunterladen",
         "apkIntro": "installiere AURA auf Android über die APK-Datei. Expo Go ist nicht erforderlich.",
         "apkDownload": "APK herunterladen",
         "apkQrTitle": "QR-Code zum Herunterladen der AURA-APK",

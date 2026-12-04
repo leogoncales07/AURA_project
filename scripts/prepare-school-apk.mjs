@@ -4,14 +4,41 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const addresses = Object.entries(os.networkInterfaces()).flatMap(([name, entries]) => (entries || [])
-  .filter(entry => entry.family === 'IPv4' && !entry.internal && !entry.address.startsWith('169.254.'))
-  .map(entry => ({ name, address: entry.address })));
-const requestedHost = process.argv.find(arg => arg.startsWith('--host='))?.slice(7);
-const wifi = addresses.filter(entry => /wi-?fi|wireless|wlan/i.test(entry.name));
-const host = requestedHost || (wifi.length === 1 ? wifi[0].address : addresses.length === 1 ? addresses[0].address : null);
-if (!host || !addresses.some(entry => entry.address === host)) {
-  throw new Error('Indique o IP local deste computador com --host=IP.');
+const args = new Map(process.argv.slice(2).map(arg => {
+  const match = /^(--host|--api-url|--web-url)=(.+)$/.exec(arg);
+  if (!match) throw new Error(`Opção inválida: ${arg}`);
+  return [match[1], match[2]];
+}));
+const requestedHost = args.get('--host');
+const requestedApi = args.get('--api-url');
+const requestedWeb = args.get('--web-url');
+let host;
+let api;
+let web;
+if (requestedApi || requestedWeb) {
+  if (requestedHost || !requestedApi || !requestedWeb) {
+    throw new Error('Para o APK HTTPS, indique --api-url e --web-url juntos.');
+  }
+  [api, web] = [requestedApi, requestedWeb].map(value => {
+    const url = new URL(value);
+    if (url.protocol !== 'https:' || !url.hostname.includes('.') || /^\d+(?:\.\d+){3}$/.test(url.hostname)
+      || url.hostname.endsWith('.localhost') || url.hostname.endsWith('.local')
+      || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
+      throw new Error('Indique a origem HTTPS estável do serviço, por exemplo https://aura.example.org.');
+    }
+    return url.origin;
+  });
+} else {
+  const addresses = Object.entries(os.networkInterfaces()).flatMap(([name, entries]) => (entries || [])
+    .filter(entry => entry.family === 'IPv4' && !entry.internal && !entry.address.startsWith('169.254.'))
+    .map(entry => ({ name, address: entry.address })));
+  const wifi = addresses.filter(entry => /wi-?fi|wireless|wlan/i.test(entry.name));
+  host = requestedHost || (wifi.length === 1 ? wifi[0].address : addresses.length === 1 ? addresses[0].address : null);
+  if (!host || !addresses.some(entry => entry.address === host)) {
+    throw new Error('Indique o IP local deste computador com --host=IP.');
+  }
+  api = `http://${host}:8000`;
+  web = `http://${host}:3000`;
 }
 
 // Explicit source allowlist: no backend, credentials, local data or Git history.
@@ -33,15 +60,15 @@ const easPath = path.join(destination, 'mobile', 'eas.json');
 const eas = JSON.parse(await fs.readFile(easPath, 'utf8'));
 eas.build['school-apk'].env = {
   ...eas.build['school-apk'].env,
-  EXPO_PUBLIC_API_URL: `http://${host}:8000`,
-  EXPO_PUBLIC_WEB_URL: `http://${host}:3000`,
+  EXPO_PUBLIC_API_URL: api,
+  EXPO_PUBLIC_WEB_URL: web,
 };
 await fs.writeFile(easPath, JSON.stringify(eas, null, 2) + '\n');
 await fs.writeFile(path.join(destination, '.easignore'), '.git\nnode_modules\n**/node_modules\n**/.expo\n**/.env*\n**/android\n**/ios\n');
 await fs.writeFile(path.join(root, 'tmp', 'aura-school-apk-current.json'), JSON.stringify({
   source: destination, mobile: path.join(destination, 'mobile'), host,
-  api: `http://${host}:8000`, web: `http://${host}:3000`,
+  api, web,
 }, null, 2) + '\n');
 console.log(`Fontes do APK preparadas em: ${destination}`);
-console.log(`API: http://${host}:8000 | Web: http://${host}:3000`);
+console.log(`API: ${api} | Web: ${web}`);
 console.log('Perfil: school-apk. Esta etapa ainda não compilou o APK.');

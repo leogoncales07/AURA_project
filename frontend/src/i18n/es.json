@@ -7,6 +7,7 @@
         "daily_quote": "tu santuario de paz."
     },
     "landing": {
+        "downloadApp": "Descargar la app",
         "apkIntro": "instala AURA en Android con el archivo APK, sin necesidad de Expo Go.",
         "apkDownload": "Descargar APK",
         "apkQrTitle": "Código QR para descargar el APK de AURA",
