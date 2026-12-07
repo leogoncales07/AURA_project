@@ -1,5 +1,12 @@
-import * as Notifications from 'expo-notifications';
-import { Platform } from 'react-native';
+import { isRunningInExpoGo } from 'expo';
+import { LogBox, Platform } from 'react-native';
+
+if (__DEV__ && Platform.OS === 'android' && isRunningInExpoGo()) {
+  // The package registers a push-token listener on import, even for local reminders.
+  LogBox.ignoreLogs(['expo-notifications: Android Push notifications (remote notifications) functionality provided by expo-notifications was removed from Expo Go']);
+}
+
+const Notifications = require('expo-notifications');
 
 const REMINDER_ID = 'aura-daily-mood';
 const REMINDER_CHANNEL_ID = 'aura-reminders';
