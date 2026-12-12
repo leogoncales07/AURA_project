@@ -3,8 +3,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const inventoryPath = path.join(projectRoot, 'docs', 'dependency-license-inventory.json');
-const outputPath = path.join(projectRoot, 'docs', 'THIRD_PARTY_NOTICES.md');
+const inventoryPath = path.join(projectRoot, 'documentacao', 'dependency-license-inventory.json');
+const outputPath = path.join(projectRoot, 'documentacao', 'THIRD_PARTY_NOTICES.md');
 const inventory = JSON.parse(await fs.readFile(inventoryPath, 'utf8'));
 
 const grouped = new Map();
@@ -28,7 +28,7 @@ const sections = [...grouped.entries()]
 const generatedAt = new Date().toISOString();
 const markdown = `# AURA — avisos de software de terceiros
 
-Gerado em ${generatedAt} a partir de \`docs/dependency-license-inventory.json\`.
+Gerado em ${generatedAt} a partir de \`documentacao/dependency-license-inventory.json\`.
 
 A AURA utiliza os componentes abaixo. Este ficheiro identifica pacote, versão, licença declarada e projeto consumidor; não substitui o texto integral de cada licença. Os ficheiros de licença e copyright fornecidos pelos autores devem permanecer junto das dependências instaladas e dos pacotes de código-fonte distribuídos.
 

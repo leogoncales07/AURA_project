@@ -6,8 +6,8 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",
-    "test": "node --test tests/*.test.js",
-    "test:database": "node --test tests/database/migration.test.js",
+    "test": "node --test testes/*.test.js",
+    "test:database": "node --test testes/base-de-dados/migration.test.js",
     "test:live": "node --use-system-ca scripts/verify-live-flow.js --run",
     "check:production": "node --use-system-ca scripts/check-production.js",
     "check:school-demo": "node scripts/check-school-demo.js",

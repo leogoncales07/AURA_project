@@ -19,24 +19,24 @@ Pode abrir `AURA.code-workspace` no VS Code para trabalhar nas três partes em c
 
 ## Testar localmente
 
-Neste computador, as dependências e os ficheiros de ambiente já estão configurados. Para uma instalação nova, seguir [docs/SETUP.md](docs/SETUP.md).
+Neste computador, as dependências e os ficheiros de ambiente já estão configurados. Para uma instalação nova, seguir [documentacao/SETUP.md](documentacao/SETUP.md).
 
 - **Web e API:** abrir `START_APP.bat`.
 - **Expo Go, API e web na rede local:** abrir `START_MOBILE.bat`, manter computador/telemóvel na mesma rede Wi-Fi e ler o QR code.
-- **Apresentação escolar segura:** abrir `START_SCHOOL_DEMO.bat`; este modo bloqueia o Gemini no backend. Ver `docs/SCHOOL_DEMO_RUNBOOK.md`.
+- **Apresentação escolar segura:** abrir `START_SCHOOL_DEMO.bat`; este modo bloqueia o Gemini no backend. Ver `documentacao/SCHOOL_DEMO_RUNBOOK.md`.
 - **Encerrar uma execução local no Windows:** usar `Ctrl+C` ou `STOP_AURA.bat` se o terminal tiver sido fechado.
 - Parar um arranque anterior com `Ctrl+C` antes de iniciar outro, para libertar as portas.
 
 Os lançadores usam a build web existente. Depois de alterar o código web, executar `npm.cmd --prefix frontend run build`; para desenvolvimento com atualização automática, consultar o [README da web](frontend/README.md).
 
-As chaves ficam nos `.env` locais. Não é necessário substituir as configurações atuais nem publicar a aplicação para continuar os testes. Os JSON de `backend/data/` são originais legados preservados; os fluxos atuais guardam os dados no Supabase.
+As chaves ficam nos `.env` locais. Não é necessário substituir as configurações atuais nem publicar a aplicação para continuar os testes. Os JSON de `backend/dados-legados/` são originais legados preservados; os fluxos atuais guardam os dados no Supabase.
 
 ## Documentação
 
-- [Instalação e testes locais; publicação futura](docs/SETUP.md)
-- [Estado, validações e pendências](docs/PROJECT_STATUS.md)
-- [Revisão funcional da web e encriptação](docs/WEB_REVIEW.md)
-- [Progresso, percurso, meditações e relatórios na web/mobile](docs/PROGRESS.md)
-- [Contexto e prioridades da PAP](docs/PROJECT_CONTEXT.md)
-- [Limpeza e organização efetuadas](docs/CLEANUP.md)
+- [Instalação e testes locais; publicação futura](documentacao/SETUP.md)
+- [Estado, validações e pendências](documentacao/PROJECT_STATUS.md)
+- [Revisão funcional da web e encriptação](documentacao/WEB_REVIEW.md)
+- [Progresso, percurso, meditações e relatórios na web/mobile](documentacao/PROGRESS.md)
+- [Contexto e prioridades da PAP](documentacao/PROJECT_CONTEXT.md)
+- [Limpeza e organização efetuadas](documentacao/CLEANUP.md)
 - [Backend](backend/README.md), [web](frontend/README.md) e [mobile](mobile/README.md)

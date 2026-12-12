@@ -1,6 +1,6 @@
 # AURA — mobile
 
-Aplicação React Native/Expo. As telas e a navegação ficam em `app/`, os componentes em `components/`, o tema em `constants/Theme.js`, o cliente da API e os lembretes em `lib/`, as traduções em `i18n/` e os áudios/imagens em `assets/`.
+Aplicação React Native/Expo. As telas e a navegação ficam em `app/`, os componentes em `componentes/`, o tema em `constantes/Theme.js`, o cliente da API e os lembretes em `lib/`, as traduções em `i18n/` e os áudios/imagens em `recursos/`.
 
 ## Testar no Expo Go
 
@@ -17,7 +17,7 @@ Nesse caso, confirmar os endereços em `.env`. No telemóvel, `localhost` refere
 
 `app.json` e `app.config.js` contêm a configuração Expo. A pasta Android local foi preservada. As alterações de configuração nativa e funcionalidades como áudio em segundo plano precisam de validação posterior numa build própria. Não é necessário publicar nas lojas para realizar esse teste.
 
-Consultar [instalação local](../docs/SETUP.md) e [pendências](../docs/PROJECT_STATUS.md).
+Consultar [instalação local](../documentacao/SETUP.md) e [pendências](../documentacao/PROJECT_STATUS.md).
 
 ## APK Android para a PAP
 
@@ -35,8 +35,8 @@ Para uma demonstração em várias redes, usar o mesmo perfil com os endereços 
 node scripts/prepare-school-apk.mjs --api-url=https://API_HOST --web-url=https://WEB_HOST
 ```
 
-O telemóvel precisa de internet. Para distribuir o APK na sala, partilhar um QR code do link de download da build interna e testar a instalação num Android ligado a dados móveis. Ver [demonstração com API alojada](../docs/SCHOOL_DEMO_RUNBOOK.md#demonstração-com-api-alojada).
+O telemóvel precisa de internet. Para distribuir o APK na sala, partilhar um QR code do link de download da build interna e testar a instalação num Android ligado a dados móveis. Ver [demonstração com API alojada](../documentacao/SCHOOL_DEMO_RUNBOOK.md#demonstração-com-api-alojada).
 
 A compilação não substitui o ensaio num Android físico: verificar login, registo de humor/sono, relatórios, áudio com ecrã bloqueado e o botão de teste dos lembretes. O link de recuperação de palavra-passe depende ainda do URL web configurado no backend e autorizado no Supabase; o endereço de loopback do computador não funciona no telemóvel.
 
-O separador Progresso inclui Visão geral, O meu percurso e Relatórios. Usa os mesmos dados e snapshots da web. As funções puras partilhadas ficam em `frontend/src/lib` e são incluídas pelo `metro.config.js`; manter a estrutura completa do repositório. Depois de atualizar esta configuração, reiniciar o Metro com `npm run start:go -- --clear`. Ver [funcionalidades e validação](../docs/PROGRESS.md).
+O separador Progresso inclui Visão geral, O meu percurso e Relatórios. Usa os mesmos dados e snapshots da web. As funções puras partilhadas ficam em `frontend/src/lib` e são incluídas pelo `metro.config.js`; manter a estrutura completa do repositório. Depois de atualizar esta configuração, reiniciar o Metro com `npm run start:go -- --clear`. Ver [funcionalidades e validação](../documentacao/PROGRESS.md).

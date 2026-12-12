@@ -46,7 +46,7 @@ if (requestedApi || requestedWeb) {
 // and New Architecture, instead of uploading the older local Android project.
 await fs.mkdir(path.join(root, 'tmp'), { recursive: true });
 const destination = await fs.mkdtemp(path.join(root, 'tmp', 'aura-school-apk-'));
-const mobileFiles = ['app', 'assets', 'components', 'constants', 'i18n', 'lib', 'plugins',
+const mobileFiles = ['app', 'recursos', 'componentes', 'constantes', 'i18n', 'lib', 'plugins',
   'package.json', 'package-lock.json', 'app.config.js', 'app.json', 'eas.json',
   'babel.config.js', 'metro.config.js', 'tsconfig.json', 'eslint.config.js'];
 for (const entry of mobileFiles) {

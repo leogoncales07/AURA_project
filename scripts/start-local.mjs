@@ -51,7 +51,7 @@ if (lan) {
 }
 for (const file of ['backend/.env', 'backend/node_modules/express/package.json', 'frontend/.next/standalone/server.js']) {
   if (!fs.existsSync(path.join(root, file))) {
-    console.error('Falta preparar a instalação. Consulte docs/SETUP.md. Ficheiro necessário: ' + file);
+    console.error('Falta preparar a instalação. Consulte documentacao/SETUP.md. Ficheiro necessário: ' + file);
     process.exit(1);
   }
 }

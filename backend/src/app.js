@@ -5,19 +5,19 @@ import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 import { pino } from 'pino';
-import { AppError } from './utils/appError.js';
+import { AppError } from './utilitarios/appError.js';
 import { globalErrorHandler } from './middleware/errorHandler.js';
 
 // Routes
-import accountRouter from './routes/accountRoutes.js';
-import settingsRouter from './routes/settingsRoutes.js';
-import integrationRouter from './routes/integrationRoutes.js';
-import authRouter from './routes/authRoutes.js';
-import libraryRouter from './routes/libraryRoutes.js';
-import questionnairesRouter from './routes/questionnairesRoutes.js';
-import assessmentsRouter from './routes/assessmentsRoutes.js';
-import companionRouter from './routes/companionRoutes.js';
-import progressRouter from './routes/progressRoutes.js';
+import accountRouter from './rotas/accountRoutes.js';
+import settingsRouter from './rotas/settingsRoutes.js';
+import integrationRouter from './rotas/integrationRoutes.js';
+import authRouter from './rotas/authRoutes.js';
+import libraryRouter from './rotas/libraryRoutes.js';
+import questionnairesRouter from './rotas/questionnairesRoutes.js';
+import assessmentsRouter from './rotas/assessmentsRoutes.js';
+import companionRouter from './rotas/companionRoutes.js';
+import progressRouter from './rotas/progressRoutes.js';
 
 const app = express();
 const proxyHops = Number(process.env.TRUST_PROXY_HOPS || 0);

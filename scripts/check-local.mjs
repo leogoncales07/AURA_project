@@ -9,7 +9,7 @@ assert.equal(health.status, 200);
 const healthBody = await health.json();
 assert.equal(healthBody.service, 'aura-api');
 assert.equal(healthBody.schoolDemo, schoolDemo, `Expected schoolDemo=${schoolDemo}`);
-const login = await fetch(web + '/login');
+const login = await fetch(web + '/entrar');
 assert.equal(login.status, 200);
 const html = await login.text();
 const asset = html.match(/(?:src|href)="([^"]*\/_next\/static\/[^\"]+)"/);
@@ -38,7 +38,7 @@ for (const origin of ['http://localhost:3000', 'http://127.0.0.1:3000']) {
 const denied = await fetch(api + '/health', { headers: { Origin: 'https://untrusted.invalid' } });
 assert.equal(denied.status, 403);
 await denied.arrayBuffer();
-for (const page of ['privacy', 'terms']) {
+for (const page of ['privacidade', 'termos']) {
   const response = await fetch(web + '/' + page);
   assert.equal(response.status, 200);
   const text = await response.text();

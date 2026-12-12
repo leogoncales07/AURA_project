@@ -1,5 +1,5 @@
 import multer from 'multer';
-import { AppError } from '../utils/appError.js';
+import { AppError } from '../utilitarios/appError.js';
 
 const multerStorage = multer.memoryStorage();
 

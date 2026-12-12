@@ -1,9 +1,9 @@
 import "./globals.css";
 import { I18nProvider } from "@/i18n";
-import AuroraBackground from "@/components/AuroraBackground";
-import { ThemeProvider } from "@/context/ThemeContext";
-import { AuthProvider } from "@/context/AuthContext";
-import LegalLinks from '@/components/LegalLinks';
+import AuroraBackground from "@/componentes/AuroraBackground";
+import { ThemeProvider } from "@/contextos/ThemeContext";
+import { AuthProvider } from "@/contextos/AuthContext";
+import LegalLinks from '@/componentes/LegalLinks';
 
 export const metadata = {
   title: "AURA | Awareness Understanding & Recovery Assistant",

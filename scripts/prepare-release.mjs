@@ -9,10 +9,10 @@ const require = createRequire(path.join(root, 'backend/package.json'));
 const dotenv = require('dotenv');
 const destination = path.join(root, 'tmp/aura-release', new Date().toISOString().replace(/[:.]/g, '-'));
 const groups = {
-  '': ['docs', 'scripts', 'README.md', 'START_APP.bat', 'START_MOBILE.bat', 'START_SCHOOL_DEMO.bat', 'STOP_AURA.bat', 'compose.local.yaml', '.gitignore'],
-  backend: ['src', 'scripts', 'tests', 'README.md', 'package.json', 'package-lock.json', 'schema.sql', 'Dockerfile', '.dockerignore', '.env.example', '.env.production.example'],
+  '': ['documentacao', 'scripts', 'README.md', 'START_APP.bat', 'START_MOBILE.bat', 'START_SCHOOL_DEMO.bat', 'STOP_AURA.bat', 'compose.local.yaml', '.gitignore'],
+  backend: ['src', 'scripts', 'testes', 'README.md', 'package.json', 'package-lock.json', 'schema.sql', 'Dockerfile', '.dockerignore', '.env.example', '.env.production.example'],
   frontend: ['src', 'public', 'scripts', 'README.md', 'package.json', 'package-lock.json', 'next.config.mjs', 'eslint.config.mjs', 'tsconfig.json', '.gitignore', 'Dockerfile', '.dockerignore', '.env.example', '.env.production.example'],
-  mobile: ['app', 'assets', 'components', 'constants', 'i18n', 'lib', 'README.md', 'package.json', 'package-lock.json', 'app.config.js', 'app.json', 'eas.json', 'babel.config.js', 'metro.config.js', 'tsconfig.json', 'eslint.config.js', '.gitignore', '.env.example', '.env.production.example'],
+  mobile: ['app', 'recursos', 'componentes', 'constantes', 'i18n', 'lib', 'plugins', 'testes', 'README.md', 'package.json', 'package-lock.json', 'app.config.js', 'app.json', 'eas.json', 'babel.config.js', 'metro.config.js', 'tsconfig.json', 'eslint.config.js', '.gitignore', '.env.example', '.env.production.example'],
 };
 // Include the PostCSS config selected by the frontend, without old backup configs.
 for (const file of ['postcss.config.mjs', 'postcss.config.js']) {
@@ -26,7 +26,7 @@ for (const [directory, entries] of Object.entries(groups)) {
       recursive: true,
       filter: async candidate => {
         const parts = path.relative(root, candidate).split(path.sep);
-        if (parts.some(part => ['node_modules', '.git', '.next', 'data', '.expo'].includes(part))) return false;
+        if (parts.some(part => ['node_modules', '.git', '.next', 'data', 'dados-legados', '.expo'].includes(part))) return false;
         return !(await fs.lstat(candidate)).isSymbolicLink();
       },
     });

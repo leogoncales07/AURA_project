@@ -26,7 +26,7 @@ const blockedContentHashes = new Set([
   'a611f0424c0530981310dcfc5e6810732bff221726b344206ee513da8b06159e',
   '8e3198b1a920860d519e244df179dd024939d386e6942f0cf1c7bd1b6a2576e2'
 ]);
-const forbiddenDirectories = new Set(['.git', 'node_modules', '.next', '.expo', 'data', 'tmp']);
+const forbiddenDirectories = new Set(['.git', 'node_modules', '.next', '.expo', 'data', 'dados-legados', 'tmp']);
 const parseEnvironment = text => Object.fromEntries(text.split(/\r?\n/).flatMap(line => {
   const trimmed = line.trim();
   if (!trimmed || trimmed.startsWith('#')) return [];

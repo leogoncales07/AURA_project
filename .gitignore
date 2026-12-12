@@ -17,6 +17,11 @@ venv/
 # ===== Node =====
 node_modules/
 backend/data/
+backend/dados-legados/*
+!backend/dados-legados/conversations.json
+!backend/dados-legados/logs.json
+!backend/dados-legados/reflections.json
+!backend/dados-legados/sleep.json
 /tmp/
 
 # ===== Generated output =====
@@ -24,7 +29,7 @@ backend/data/
 *.tsbuildinfo
 coverage/
 *.bak
-outputs/apk/*.apk
+entregas/apk/*.apk
 
 
 # ===== IDE =====

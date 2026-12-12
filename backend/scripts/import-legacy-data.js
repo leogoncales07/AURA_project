@@ -12,7 +12,7 @@ const skipUnlinked = process.argv.includes('--skip-unlinked');
 const sources = ['logs', 'sleep', 'reflections', 'conversations', 'assessments', 'user_settings'];
 const data = {};
 for (const source of sources) {
-  try { data[source] = JSON.parse(await fs.readFile(path.join(root, 'data', source + '.json'), 'utf8')); }
+  try { data[source] = JSON.parse(await fs.readFile(path.join(root, 'dados-legados', source + '.json'), 'utf8')); }
   catch (error) { if (error.code !== 'ENOENT') throw new Error(`Invalid ${source}.json: import stopped; source files were not changed.`); data[source] = source === 'assessments' ? [] : {}; }
 }
 const summary = Object.fromEntries(sources.map(source => [source, Array.isArray(data[source]) ? data[source].length : Object.keys(data[source]).length]));

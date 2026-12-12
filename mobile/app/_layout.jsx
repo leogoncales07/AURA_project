@@ -4,7 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { View, StyleSheet } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import { I18nProvider } from '../i18n';
-import { ThemeProvider, useTheme } from '../constants/Theme';
+import { ThemeProvider, useTheme } from '../constantes/Theme';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Audio } from 'expo-av';
 
@@ -37,8 +37,8 @@ function AppShell() {
                 }}
             >
                 <Stack.Screen name="index" />
-                <Stack.Screen name="(auth)" />
-                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="(autenticacao)" />
+                <Stack.Screen name="(separadores)" />
             </Stack>
         </View>
     );

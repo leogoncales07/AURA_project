@@ -2,11 +2,11 @@
 import { ArrowRight, ClipboardCheck, Download, MessageCircleHeart, Wind } from 'lucide-react';
 
 import Link from "next/link";
-import AuraLogo from "@/components/AuraLogo";
+import AuraLogo from "@/componentes/AuraLogo";
 import styles from "./page.module.css";
-import ThemeToggle from "@/components/ThemeToggle";
-import LanguageSwitcher from "@/components/LanguageSwitcher";
-import StoreLinks from "@/components/StoreLinks";
+import ThemeToggle from "@/componentes/ThemeToggle";
+import LanguageSwitcher from "@/componentes/LanguageSwitcher";
+import StoreLinks from "@/componentes/StoreLinks";
 import { useI18n } from "@/i18n";
 
 import { useEffect, useState } from "react";
@@ -42,7 +42,7 @@ export default function LandingPage() {
           </a>
           <LanguageSwitcher />
           <ThemeToggle />
-          <Link href="/login" passHref className={styles.loginLink}>
+          <Link href="/entrar" passHref className={styles.loginLink}>
             {t('landing.login')}
           </Link>
         </div>
@@ -59,7 +59,7 @@ export default function LandingPage() {
             {t('landing.heroSubtitle')}
           </p>
           <div className={styles.ctaGroup}>
-            <Link href="/login" className={styles.ctaButton}>
+            <Link href="/entrar" className={styles.ctaButton}>
               {t('landing.cta')} <ArrowRight size={18} style={{ marginLeft: '12px' }} />
             </Link>
           </div>

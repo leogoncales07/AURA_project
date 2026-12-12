@@ -125,7 +125,7 @@ Na raiz do projeto:
 node scripts/audit-dependency-licenses.mjs
 \`\`\`
 
-O inventário detalhado, adequado a verificações automáticas, fica em \`docs/dependency-license-inventory.json\`.
+O inventário detalhado, adequado a verificações automáticas, fica em \`documentacao/dependency-license-inventory.json\`.
 `;
 
 const serializable = entries.map(entry => ({
@@ -137,7 +137,7 @@ const serializable = entries.map(entry => ({
   needsManualReview: needsReview(entry)
 }));
 
-await fs.writeFile(path.join(projectRoot, 'docs', 'DEPENDENCY_LICENSES.md'), markdown, 'utf8');
-await fs.writeFile(path.join(projectRoot, 'docs', 'dependency-license-inventory.json'), `${JSON.stringify({ generatedAt, entries: serializable }, null, 2)}\n`, 'utf8');
+await fs.writeFile(path.join(projectRoot, 'documentacao', 'DEPENDENCY_LICENSES.md'), markdown, 'utf8');
+await fs.writeFile(path.join(projectRoot, 'documentacao', 'dependency-license-inventory.json'), `${JSON.stringify({ generatedAt, entries: serializable }, null, 2)}\n`, 'utf8');
 
 console.log(JSON.stringify({ generatedAt, packages: entries.length, direct: serializable.filter(entry => entry.directIn.length).length, needsManualReview: reviewEntries.length }, null, 2));

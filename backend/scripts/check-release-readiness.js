@@ -29,8 +29,8 @@ const [backend, frontend, mobile, decisions, rights, appConfig] = await Promise.
   readEnv(backendEnvFile),
   readEnv(frontendEnvFile),
   readEnv(mobileEnvFile),
-  readJson('docs/release-decisions.json'),
-  readJson('docs/content-rights.json'),
+  readJson('documentacao/release-decisions.json'),
+  readJson('documentacao/content-rights.json'),
   readJson('mobile/app.json')
 ]);
 
@@ -84,9 +84,9 @@ for (const asset of rights.assets) {
   add(`rights-${asset.id}`, asset.distributionAllowed === true && hashesMatch, `${asset.id}: ${asset.status}; evidence: ${asset.evidence || 'missing'}.`);
 }
 
-add('incident-procedure-present', await exists('docs/INCIDENT_RESPONSE.md'), 'An incident procedure must be present.');
-const privacySource = await fs.readFile(resolveFromProject('frontend/src/app/privacy/page.js'), 'utf8');
-const termsSource = await fs.readFile(resolveFromProject('frontend/src/app/terms/page.js'), 'utf8');
+add('incident-procedure-present', await exists('documentacao/INCIDENT_RESPONSE.md'), 'An incident procedure must be present.');
+const privacySource = await fs.readFile(resolveFromProject('frontend/src/app/privacidade/page.js'), 'utf8');
+const termsSource = await fs.readFile(resolveFromProject('frontend/src/app/termos/page.js'), 'utf8');
 add('legal-pages-not-draft', !/Rascunho|Draft for review/i.test(`${privacySource}\n${termsSource}`), 'Remove draft labels only after the texts are actually finalized and approved.');
 
 const blockers = checks.filter(check => !check.ok);

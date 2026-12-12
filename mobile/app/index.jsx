@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { View, Text, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
 import { api, clearSession } from '../lib/api';
-import { COLORS } from '../constants/Theme';
+import { COLORS } from '../constantes/Theme';
 import { useI18n } from '../i18n';
 
 export default function Index() {
@@ -19,21 +19,21 @@ export default function Index() {
             if (rememberMe === 'false') {
                 await clearSession();
                 await AsyncStorage.removeItem('aura_remember_me');
-                router.replace('/(auth)/login');
+                router.replace('/(autenticacao)/login');
                 return;
             }
 
             const token = await AsyncStorage.getItem('aura_token');
             if (token) {
                 const result = await api.getMe();
-                if (result.status === 401) { router.replace('/(auth)/login'); return; }
+                if (result.status === 401) { router.replace('/(autenticacao)/login'); return; }
                 if (!result.data?.user) { setConnectionError(true); return; }
                 const u = result.data.user;
                 await AsyncStorage.setItem('aura_user', JSON.stringify({ ...u, ...u.user_metadata,
                     name: u.user_metadata?.display_name || u.user_metadata?.name || u.email }));
-                router.replace('/(tabs)/dashboard');
+                router.replace('/(separadores)/dashboard');
             } else {
-                router.replace('/(auth)/login');
+                router.replace('/(autenticacao)/login');
             }
         };
         checkAuth();

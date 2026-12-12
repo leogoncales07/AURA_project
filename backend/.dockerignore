@@ -1,8 +1,9 @@
 node_modules
 .env
 .env.*
-data
-tests
+/data
+/dados-legados
+/testes
 *.log
 *.py
 __pycache__

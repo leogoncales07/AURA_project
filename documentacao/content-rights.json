@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "recursos": [
+    {
+      "id": "exercise-audio-decision",
+      "files": [
+        "frontend/public/audio/balance-gentle-rain-loop.wav",
+        "frontend/public/audio/focus-waterfall-loop.wav",
+        "frontend/public/audio/sleep-brown-wind-loop.wav",
+        "mobile/recursos/audio/balance-gentle-rain-loop.wav",
+        "mobile/recursos/audio/focus-waterfall-loop.wav",
+        "mobile/recursos/audio/sleep-brown-wind-loop.wav"
+      ],
+      "sha256": null,
+      "sha256ByFile": {
+        "frontend/public/audio/balance-gentle-rain-loop.wav": "F02BFA11CD744D6E9AED63F79F36E6B6419A9FB0F2B2B8C1BA82191663CED824",
+        "frontend/public/audio/focus-waterfall-loop.wav": "3207C9D6F8CA764554242F6C8668C695A087C85CD39310051F4A386D97D9335A",
+        "frontend/public/audio/sleep-brown-wind-loop.wav": "735ECE55193CAB9271B673ECB2513B8D29662936F3C2D6D3CD83C70CC036EA92",
+        "mobile/recursos/audio/balance-gentle-rain-loop.wav": "F02BFA11CD744D6E9AED63F79F36E6B6419A9FB0F2B2B8C1BA82191663CED824",
+        "mobile/recursos/audio/focus-waterfall-loop.wav": "3207C9D6F8CA764554242F6C8668C695A087C85CD39310051F4A386D97D9335A",
+        "mobile/recursos/audio/sleep-brown-wind-loop.wav": "735ECE55193CAB9271B673ECB2513B8D29662936F3C2D6D3CD83C70CC036EA92"
+      },
+      "status": "approved-original-procedural-no-third-party-samples",
+      "evidence": "documentacao/AUDIO_PROVENANCE.md",
+      "distributionAllowed": true
+    },
+    {
+      "id": "aura-brand-assets",
+      "files": [
+        "frontend/src/app/icon.png",
+        "frontend/public/aura-ai-logo.png",
+        "frontend/public/aura-logo-dark.png",
+        "mobile/recursos/imagens/icon.png",
+        "mobile/recursos/imagens/android-icon-background.png",
+        "mobile/recursos/imagens/android-icon-foreground.png",
+        "mobile/recursos/imagens/android-icon-monochrome.png",
+        "mobile/recursos/imagens/favicon.png",
+        "mobile/recursos/imagens/splash-icon.png"
+      ],
+      "sha256": null,
+      "status": "ai-generated-by-project-owner-tool-terms-to-confirm",
+      "evidence": "documentacao/BRAND_ASSET_PROVENANCE.md",
+      "distributionAllowed": false
+    },
+    {
+      "id": "educational-practices",
+      "files": [
+        "backend/src/controladores/libraryController.js",
+        "frontend/src/app/meditacoes/page.js"
+      ],
+      "sha256": null,
+      "status": "aura-adaptation-with-references",
+      "evidence": "documentacao/CONTENT_REFERENCES.md",
+      "distributionAllowed": true
+    },
+    {
+      "id": "asrs-v1-1-six-item-screener",
+      "files": ["backend/src/dados/asrs6.js"],
+      "sha256": null,
+      "status": "publisher-permits-electronic-use-with-attribution",
+      "evidence": "documentacao/CONTENT_REFERENCES.md",
+      "distributionAllowed": true
+    },
+    {
+      "id": "software-dependencies",
+      "files": [
+        "backend/package-lock.json",
+        "frontend/package-lock.json",
+        "mobile/package-lock.json"
+      ],
+      "sha256": null,
+      "status": "inventory-and-third-party-notices-created-final-artifact-review-pending",
+      "evidence": "documentacao/THIRD_PARTY_NOTICES.md",
+      "distributionAllowed": false
+    }
+  ]
+}

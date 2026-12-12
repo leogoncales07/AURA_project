@@ -17,11 +17,11 @@ const values = dotenv.parse(await fs.readFile(envPath, 'utf8'));
 const corsOrigins = (values.CORS_ORIGINS || '').split(',').map(value => value.trim()).filter(Boolean);
 
 const inspectedSources = [
-  'frontend/src/app/login/page.js',
-  'mobile/app/(auth)/login.jsx',
-  'frontend/src/app/meditations/page.js',
-  'mobile/app/(tabs)/meditations.jsx',
-  'backend/src/controllers/libraryController.js'
+  'frontend/src/app/entrar/page.js',
+  'mobile/app/(autenticacao)/login.jsx',
+  'frontend/src/app/meditacoes/page.js',
+  'mobile/app/(separadores)/meditations.jsx',
+  'backend/src/controladores/libraryController.js'
 ];
 const sourceText = (await Promise.all(inspectedSources.map(async relativePath => ({
   relativePath,

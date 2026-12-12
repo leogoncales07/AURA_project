@@ -1,10 +1,10 @@
 import crypto from 'crypto';
 import { pino } from 'pino';
-import { catchAsync } from '../utils/catchAsync.js';
-import { AppError } from '../utils/appError.js';
-import supabase, { createUserClient } from '../services/supabaseService.js';
-import { createPhpDataClient } from '../services/phpDataClient.js';
-import { phpDatabaseEnabled } from '../services/phpDatabaseService.js';
+import { catchAsync } from '../utilitarios/catchAsync.js';
+import { AppError } from '../utilitarios/appError.js';
+import supabase, { createUserClient } from '../servicos/supabaseService.js';
+import { createPhpDataClient } from '../servicos/phpDataClient.js';
+import { phpDatabaseEnabled } from '../servicos/phpDatabaseService.js';
 
 const logger = pino({ transport: { target: 'pino-pretty' } });
 

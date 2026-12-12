@@ -8,7 +8,7 @@ const destination = path.join(root, '../tmp/aura-backups', new Date().toISOStrin
 await fs.mkdir(destination, { recursive: true, mode: 0o700 });
 const manifest = { createdAt: new Date().toISOString(), files: [] };
 for (const name of ['logs.json', 'sleep.json', 'reflections.json', 'conversations.json', 'assessments.json', 'user_settings.json']) {
-  const source = path.join(root, 'data', name);
+  const source = path.join(root, 'dados-legados', name);
   let contents;
   try { contents = await fs.readFile(source); }
   catch (error) { if (error.code === 'ENOENT') continue; throw error; }

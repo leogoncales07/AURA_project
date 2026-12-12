@@ -13,7 +13,7 @@ if (!process.argv.includes('--run')) {
 if (!process.env.S_SERV) throw new Error('S_SERV is required.');
 process.env.NODE_ENV = 'production';
 process.env.GEMINI_ENABLED = 'false'; // No test conversations are sent to an AI provider.
-const { default: admin, createAuthClient, createUserClient } = await import('../src/services/supabaseService.js');
+const { default: admin, createAuthClient, createUserClient } = await import('../src/servicos/supabaseService.js');
 const { default: app } = await import('../src/app.js');
 const runId = randomUUID();
 const created = new Set();
@@ -162,9 +162,9 @@ try {
   }
   server.closeAllConnections();
   await new Promise(resolve => server.close(resolve));
-  const { default: pool } = await import('../src/db/db.js');
+  const { default: pool } = await import('../src/base-de-dados/db.js');
   await pool.end();
-  const { default: redis } = await import('../src/services/cacheService.js');
+  const { default: redis } = await import('../src/servicos/cacheService.js');
   if (redis.isOpen) await redis.quit();
 }
 console.log(JSON.stringify({ checks, passed: !failure, temporaryAccountCleanup: !failure ? 'verified' : 'check required' }, null, 2));

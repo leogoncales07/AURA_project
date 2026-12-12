@@ -1,5 +1,5 @@
 import { pino } from 'pino';
-import { AppError } from '../utils/appError.js';
+import { AppError } from '../utilitarios/appError.js';
 
 const logger = pino({
   transport: {
