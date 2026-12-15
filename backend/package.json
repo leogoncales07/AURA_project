@@ -4,8 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "start": "node src/index.js",
-    "dev": "nodemon src/index.js",
+    "start": "node --use-system-ca src/index.js",
+    "dev": "nodemon --exec \"node --use-system-ca\" src/index.js",
     "test": "node --test testes/*.test.js",
     "test:database": "node --test testes/base-de-dados/migration.test.js",
     "test:live": "node --use-system-ca scripts/verify-live-flow.js --run",

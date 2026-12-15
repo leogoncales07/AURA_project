@@ -30,6 +30,7 @@ backend/dados-legados/*
 coverage/
 *.bak
 entregas/apk/*.apk
+outputs/apk/*.apk
 
 
 # ===== IDE =====

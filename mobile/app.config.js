@@ -6,18 +6,20 @@ module.exports = () => {
     }
   }
   const config = structuredClone(app.expo);
+  if (process.env.AURA_BUILD_TARGET === 'ngrok-apk') {
+    const api = new URL(process.env.EXPO_PUBLIC_API_URL || '');
+    if (api.protocol !== 'https:' || !api.hostname.endsWith('.ngrok-free.dev')) {
+      throw new Error('EXPO_PUBLIC_API_URL must point to the public ngrok HTTPS address.');
+    }
+  }
   if (process.env.AURA_BUILD_TARGET === 'school-apk') {
-    const urls = ['EXPO_PUBLIC_API_URL', 'EXPO_PUBLIC_WEB_URL'].map(key => {
+    for (const key of ['EXPO_PUBLIC_API_URL', 'EXPO_PUBLIC_WEB_URL']) {
       const url = new URL(process.env[key] || '');
       if (!['http:', 'https:'].includes(url.protocol) || ['localhost', '127.0.0.1'].includes(url.hostname)) {
-        throw new Error(`${key} must point to a reachable address for the school APK.`);
+        throw new Error(`${key} must point to the computer's reachable LAN address for the school APK.`);
       }
-      return url;
-    });
-    if (urls.some(url => url.protocol !== urls[0].protocol)) {
-      throw new Error('The school APK must use HTTPS for both services or HTTP for both LAN services.');
     }
-    if (urls[0].protocol === 'http:') config.plugins.push('./plugins/with-school-network.cjs');
+    config.plugins.push('./plugins/with-school-network.cjs');
   }
   return config;
 };

@@ -13,7 +13,7 @@
         "apkQrTitle": "Code QR pour télécharger l’APK AURA",
         "apkScan": "Scanne avec l’appareil photo du téléphone pour installer.",
         "apkRequirements": "Android 7.0 ou ultérieur · environ {size} Mo. Ouvre le fichier téléchargé pour installer.",
-        "apkConnection": "Pour la présentation, utilise le même Wi-Fi que l’ordinateur exécutant le serveur AURA, avec un accès à internet.",
+        "apkConnection": "Connecte ton téléphone à internet par Wi-Fi ou données mobiles. Pendant la présentation, garde le serveur AURA et ngrok actifs sur l’ordinateur connecté à internet.",
         "apkCopy": "Copier le lien",
         "apkCopied": "Lien copié.",
         "apkCopyFailed": "Sélectionne et copie l’adresse ci-dessous.",
