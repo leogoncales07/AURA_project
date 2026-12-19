@@ -5,6 +5,9 @@ import os from 'node:os';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
+// Keep local PHP credentials and live database connections out of mock tests.
+process.env.AURA_PHP_DATABASE = 'false';
+process.env.AURA_SLEEP_PHP = '';
 process.env.S_URL = 'https://supabase.test';
 process.env.S_ANON = 'test-anon-key';
 process.env.S_SERV = 'test-service-key';
@@ -15,6 +18,7 @@ process.env.AURA_LEGACY_DATA_URL = pathToFileURL(legacyDirectory + path.sep).hre
 const originalFetch = globalThis.fetch;
 const alice = '11111111-1111-4111-8111-111111111111';
 const bob = '22222222-2222-4222-8222-222222222222';
+let summaryFixtures = false;
 let requests = [], failTable = '', failDelete = false, recoveryFailure = null, geminiRequest = null, server, base;
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const progressRecords = { meditation_sessions: new Map(), wellness_reports: new Map() };
@@ -29,6 +33,9 @@ globalThis.fetch = async (input, options = {}) => {
   }
   if (url.hostname !== 'supabase.test') return originalFetch(input, options);
   requests.push({ url, method, body, token: headers.get('authorization') });
+  if (url.pathname === '/auth/v1/token' && url.searchParams.get('grant_type') === 'password') {
+    return json({ access_token: 'test-access', refresh_token: 'test-refresh', expires_in: 3600, token_type: 'bearer', user: { id: alice } });
+  }
   if (url.pathname === '/auth/v1/user' && method === 'GET') {
     const id = headers.get('authorization') === 'Bearer bob' ? bob : alice;
     if (headers.get('authorization') === 'Bearer invalid') return json({ msg: 'Invalid token' }, 401);
@@ -51,6 +58,8 @@ globalThis.fetch = async (input, options = {}) => {
     if (method === 'DELETE') rows.forEach(row => progressTable.delete(row.id));
     return json(rows);
   }
+  if (summaryFixtures && url.pathname.endsWith('/daily_logs')) return json([{ mood_score: 7, notes: 'private-test-note' }]);
+  if (summaryFixtures && url.pathname.endsWith('/sleep_logs')) return json([{ hours: '8.5', notes: 'private-test-note' }]);
   if (url.pathname.endsWith('/app_settings')) return json({ preferences: { theme: 'light' } });
   if (url.pathname.endsWith('/rpc/save_daily_log')) return json([{ id: 'log-id', mood_score: body.payload.mood_score, created_at: new Date().toISOString() }]);
   if (url.pathname.endsWith('/rpc/save_app_settings')) return json(body.payload);
@@ -76,6 +85,14 @@ async function call(path, body, token = 'alice', method = body ? 'POST' : 'GET')
   }, ...(body ? { body: JSON.stringify(body) } : {}) });
   return { status: response.status, body: await response.json() };
 }
+
+test('mobile password login returns the user and session tokens with mocked Auth', async () => {
+  const result = await call('/auth/login', { email: 'mobile@example.test', password: 'synthetic-only' }, null);
+  assert.equal(result.status, 200);
+  assert.equal(result.body.user.id, alice);
+  assert.equal(result.body.access_token, 'test-access');
+  assert.equal(result.body.refresh_token, 'test-refresh');
+});
 
 test('all wellness routes reject anonymous requests', async () => {
   for (const [path, body] of [
@@ -220,6 +237,36 @@ test('ASRS uses the official six-item scoring and keeps answers out of Gemini', 
   } finally {
     if (previousKey === undefined) delete process.env.G_KEY; else process.env.G_KEY = previousKey;
     if (previousEnabled === undefined) delete process.env.GEMINI_ENABLED; else process.env.GEMINI_ENABLED = previousEnabled;
+  }
+});
+
+test('chat requests recent values only with explicit consent and excludes notes', async () => {
+  const prior = { G_KEY: process.env.G_KEY, GEMINI_ENABLED: process.env.GEMINI_ENABLED };
+  try {
+    process.env.G_KEY = 'test-key';
+    process.env.GEMINI_ENABLED = 'true';
+    summaryFixtures = true;
+    requests = [];
+    assert.equal((await call('/companion/chat', { message: 'Hello' })).status, 200);
+    assert.ok(!requests.some(r => /\/(daily_logs|sleep_logs)$/.test(r.url.pathname)));
+    assert.match(JSON.stringify(geminiRequest), /No records shared/);
+    assert.equal((await call('/companion/chat', { message: 'Hello', share_summary: 'false' })).status, 400);
+    assert.equal((await call('/companion/chat', { message: 'Hello', share_summary: true })).status, 200);
+    const context = geminiRequest.contents.at(-1).parts.at(-1).text;
+    assert.match(context, /"moodOutOfTen":\[7\]/);
+    assert.match(context, /"sleepHours":\[8.5\]/);
+    assert.doesNotMatch(JSON.stringify(geminiRequest), /private-test-note/);
+  } finally {
+    summaryFixtures = false;
+    for (const [key, value] of Object.entries(prior)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
+});
+
+test('invalid or equal sleep times cannot create a fabricated duration', async () => {
+  for (const wakeTime of ['24:50', '07:00', '07:01']) {
+    assert.equal((await call('/companion/sleep', { bedTime: '07:00', wakeTime, hours: 8 })).status, 400);
   }
 });
 

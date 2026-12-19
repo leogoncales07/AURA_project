@@ -1,4 +1,5 @@
 'use client';
+import { activityWindows, dailyCopy } from '@/lib/daily.mjs';
 import { useMemo, useState } from 'react';
 import { Moon, Wind, Calendar, Flame, ArrowUpRight } from 'lucide-react';
 import { weeklyReportStats } from '@/lib/wellness-metrics.mjs';
@@ -7,6 +8,8 @@ import { EntryRow } from './JourneyTimeline';
 import styles from '@/app/progresso/page.module.css';
 export default function ProgressOverview({ entries, copy, locale, today, onOpen, onJourney }) {
   const logs = useMemo(() => entries.filter(entry => entry.kind === 'mood').map(entry => entry.record), [entries]);
+  const daily = dailyCopy(locale);
+  const windows = activityWindows(entries, today);
   const week = weeklyReportStats(logs, new Date(today + 'T12:00:00'));
   const month = entries.filter(entry => entry.day.startsWith(today.slice(0, 7)));
   const sleep = month.filter(entry => entry.kind === 'sleep');
@@ -19,6 +22,12 @@ export default function ProgressOverview({ entries, copy, locale, today, onOpen,
   const maxScore = { 'WHO-5': 100, 'PHQ-9': 27, 'GAD-7': 21, 'PSS-10': 40, PSS: 40 }[questionnaire] || 100;
   const weekStart = new Date(today + 'T12:00:00'); weekStart.setDate(weekStart.getDate() - (weekStart.getDay() + 6) % 7);
   return <div className={styles.stack}>
+    <section className={styles.card}>
+      <h3>{daily.previous}</h3>
+      {windows.map(({days,current,previous}) => <p key={days} style={{ marginTop:12 }}>
+        {days === 7 ? daily.week : daily.month} · <strong>{previous} → {current}</strong> ({current > previous ? '+' : ''}{current - previous})
+      </p>)}
+    </section>
     <div className={styles.overviewGrid}>
       <section className={`${styles.card} ${styles.weekCard}`}><p className={styles.eyebrow}>{copy.week}</p><div className={styles.largeValue}>{week.avgMood == null ? '—' : `${week.avgMood}%`}</div>
         <div className={styles.bars} aria-label={copy.week}>{week.chartData.map((value, index) => { const date = new Date(weekStart); date.setDate(date.getDate() + index); return <div key={index} className={styles.barColumn}><div className={styles.barTrack}><span style={{ height: value == null ? '0%' : `${value}%` }} /></div><span>{value == null ? '—' : value + '%'}</span><span>{date.toLocaleDateString(dateLocale(locale), { weekday: 'short' })}</span></div>; })}</div>

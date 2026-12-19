@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Modal, AppState, ActivityIndicator } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
 import { Feather } from '@expo/vector-icons';
 import { Audio } from 'expo-av';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -82,7 +83,13 @@ export default function MeditationPlayerModal({ session, userId, onClose }) {
   const time = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
   return <Modal visible animationType="slide" onRequestClose={saving ? () => {} : onClose}><View accessibilityViewIsModal style={[styles.page, { backgroundColor: colors.bg, paddingTop: insets.top + 15, paddingBottom: insets.bottom + 20 }]}>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={copy.close} disabled={saving} onPress={onClose} style={styles.close}><Feather name="x" size={24} color={colors.textPrimary} /></TouchableOpacity>
-    <View style={styles.core}><View style={[styles.art, { backgroundColor: colors.primaryDim, borderColor: colors.primary }]}>{complete ? <Feather name="check" size={56} color={colors.primary} /> : <Feather name="wind" size={56} color={colors.primary} />}</View><Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>{complete ? copy.complete : session.title}</Text><Text style={[styles.meta, { color: colors.textSecondary }]}>{complete ? (saving ? copy.saving : saved ? copy.practiceSaved : '') : phase ? `${t(`meditations.${phase.name}`)} · ${phase.remaining}s` : session.meta}</Text>
+    <View style={styles.core}><View style={[styles.art, { backgroundColor: colors.primaryDim, borderColor: colors.primary }]}>
+      <Svg width={170} height={170} style={StyleSheet.absoluteFill} accessibilityRole="progressbar"
+        accessibilityValue={{ min:0, max:duration, now:Math.min(duration, Math.round(elapsed)) }}>
+        <Circle cx={85} cy={85} r={81} fill="none" stroke={colors.primary} strokeWidth={6} strokeLinecap="round"
+          strokeDasharray={[509,509]} strokeDashoffset={509 * (1 - Math.min(1, elapsed / duration))} rotation="-90" origin="85,85" />
+      </Svg>
+      {complete ? <Feather name="check" size={56} color={colors.primary} /> : <Feather name="wind" size={56} color={colors.primary} />}</View><Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>{complete ? copy.complete : session.title}</Text><Text style={[styles.meta, { color: colors.textSecondary }]}>{complete ? (saving ? copy.saving : saved ? copy.practiceSaved : '') : phase ? `${t(`meditations.${phase.name}`)} · ${phase.remaining}s` : session.meta}</Text>
       <Text style={[styles.timer, { color: colors.textPrimary }]}>{time}</Text>
       {audioLoading && <ActivityIndicator color={colors.primary} />}
       {audioError && <Text accessibilityRole="alert" style={[styles.message, { color: colors.accentPink }]}>{copy.audioFailed}</Text>}
@@ -90,4 +97,4 @@ export default function MeditationPlayerModal({ session, userId, onClose }) {
       <TouchableOpacity accessibilityRole="button" disabled={saving || audioLoading} style={[styles.button, { backgroundColor: colors.primary, opacity: saving || audioLoading ? .5 : 1 }]} onPress={complete ? onClose : toggle}><Text style={{ color: '#062f29', fontWeight: '600', fontSize: 16 }}>{complete ? copy.close : audioError ? copy.retry : playing ? copy.pause : copy.play}</Text></TouchableOpacity>
     </View></View></Modal>;
 }
-const styles = StyleSheet.create({ page: { flex: 1, paddingHorizontal: 25 }, close: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-end' }, core: { flex: 1, alignItems: 'center', justifyContent: 'center' }, art: { width: 170, height: 170, borderRadius: 85, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginBottom: 30 }, title: { fontSize: 25, fontWeight: '600', textAlign: 'center', marginBottom: 16 }, meta: { fontSize: 14, lineHeight: 23, textAlign: 'center', minHeight: 48 }, timer: { fontSize: 60, fontWeight: '300', marginVertical: 28 }, button: { minHeight: 52, borderRadius: 26, paddingHorizontal: 40, alignItems: 'center', justifyContent: 'center', width: '100%' }, message: { fontSize: 13, lineHeight: 22, marginBottom: 15, textAlign: 'center' }, retry: { minHeight: 44, justifyContent: 'center', marginBottom: 10 } });
+const styles = StyleSheet.create({ page: { flex: 1, paddingHorizontal: 25 }, close: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-end' }, core: { flex: 1, alignItems: 'center', justifyContent: 'center' }, art: { width: 170, height: 170, borderRadius: 85, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginBottom: 30 }, title: { fontSize: 25, fontWeight: '600', textAlign: 'center', marginBottom: 16 }, meta: { fontSize: 14, lineHeight: 23, textAlign: 'center', minHeight: 48 }, timer: { fontSize: 52, fontWeight: '300', marginVertical: 16, fontVariant: ['tabular-nums'] }, button: { minHeight: 52, borderRadius: 26, paddingHorizontal: 40, alignItems: 'center', justifyContent: 'center', width: '100%' }, message: { fontSize: 13, lineHeight: 22, marginBottom: 15, textAlign: 'center' }, retry: { minHeight: 44, justifyContent: 'center', marginBottom: 10 } });

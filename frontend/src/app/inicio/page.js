@@ -1,5 +1,6 @@
 'use client';
 
+import { dailyCopy } from '@/lib/daily.mjs';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import AppShell from '@/componentes/AppShell';
@@ -9,7 +10,7 @@ import { api } from '@/lib/api';
 
 export default function DashboardPage() {
     const [user, setUser] = useState(null);
-    const [stats, setStats] = useState({ streak: 0, sessions: 0, tasks: '0/3' });
+    const [stats, setStats] = useState({ streak: '—', sessions: '—', tasks: '—' });
     const [latestLog, setLatestLog] = useState({ mood_score: null, sleep_hours: null });
     const [loading, setLoading] = useState(true);
     const [isMobile, setIsMobile] = useState(false);
@@ -17,7 +18,30 @@ export default function DashboardPage() {
     const [savingReflection, setSavingReflection] = useState(false);
     const [reflectionSaved, setReflectionSaved] = useState(false);
     const router = useRouter();
-    const { t } = useI18n();
+    const { t, locale } = useI18n();
+    const copy = dailyCopy(locale);
+    const [feedback, setFeedback] = useState('');
+    const [savingMood, setSavingMood] = useState(false);
+    const [offline, setOffline] = useState(false);
+    async function saveMood(score) {
+        if (savingMood || !user?.id) return;
+        setSavingMood(true);
+        setFeedback('');
+        try {
+            const result = await api.logMood(user.id, score);
+            if (result.error) { setFeedback(copy.error); return; }
+            setLatestLog(prev => ({ ...prev, mood_score:score }));
+            setFeedback(copy.saved);
+            const { data } = await api.getStats(user.id);
+            setOffline(!data);
+            if (data) {
+                setStats({ streak:data.streak, sessions:data.sessions, tasks:data.tasks });
+                setWeeklyMood(data.weeklyMood);
+                setLatestLog(data.latestLog);
+            }
+        } catch { setFeedback(copy.error); }
+        finally { setSavingMood(false); }
+    }
 
     // Weekly mood data (powered by live API)
     const [weeklyMood, setWeeklyMood] = useState(Array(7).fill(null));
@@ -64,6 +88,7 @@ export default function DashboardPage() {
         const fetchDashboardData = async () => {
             try {
                 const { data } = await api.getStats(parsedUser.id);
+                setOffline(!data);
                 if (data) {
                     setStats({
                         streak: data.streak ?? 0,
@@ -95,15 +120,11 @@ export default function DashboardPage() {
                         });
                         setRecentActivities(mapped);
                     } else {
-                        // Friendly onboarding activities
-                        setRecentActivities([
-                            { type: 'welcome', icon: <Sparkles size={16} />, text: 'Welcome to AURA Sanctuary', time: 'Today', color: '#10b981' },
-                            { type: 'assessment', icon: <ClipboardList size={16} />, text: 'Complete your first questionnaire', time: 'Recommended', color: '#8b5cf6' },
-                            { type: 'sleep', icon: <Moon size={16} />, text: 'Track your first night in Sleep tab', time: 'Tonight', color: '#5B8AF0' },
-                        ]);
+                        setRecentActivities([]);
                     }
                 }
             } catch (err) {
+                setOffline(true);
                 console.warn('Could not load dashboard stats:', err);
             } finally {
                 setLoading(false);
@@ -123,7 +144,8 @@ export default function DashboardPage() {
         if (!reflectionText.trim() || !user?.id) return;
         setSavingReflection(true);
         try {
-            await api.saveReflection(user.id, reflectionText);
+            const result = await api.saveReflection(user.id, reflectionText);
+            if (result.error) { setFeedback(copy.error); return; }
             setReflectionSaved(true);
             const { data } = await api.getStats(user.id);
             if (data) {
@@ -193,7 +215,20 @@ export default function DashboardPage() {
                     </p>
                 </div>
 
-                {/* Mood Card — scaled up */}
+                <section style={{ borderRadius:26, background:'radial-gradient(circle at 90% 0%, #387e78, transparent 55%), linear-gradient(120deg,#103e3f,#1c5653)', padding:isMobile ? 18 : 28, color:'white' }}>
+                    <h2 style={{ marginBottom:18, fontSize:22, color:'white' }}>{copy.check}</h2>
+                    <div style={{ display:'flex', alignItems:'center', gap:10, flexWrap:'wrap' }}>
+                        {[1,3,5,8,10].map(n => <button key={n} aria-label={copy.mood + ' ' + n + '/10'} disabled={savingMood}
+                            onClick={() => saveMood(n)} style={{ minHeight:46, flex:'1 0 34px', maxWidth:82, fontSize:18, fontWeight:600, border:0, borderRadius:14, cursor:'pointer',
+                            background:latestLog.mood_score === n ? '#c1f5df' : '#ffffff22', color:latestLog.mood_score === n ? '#123834' : 'white' }}>{n}</button>)}
+                    </div>
+                    <p role="status">{feedback}</p>
+                    {offline && <p role="alert">{copy.offline}</p>}
+                    <a style={{ display:'inline-block', marginTop:16, color:'white' }}
+                        href={latestLog.sleep_hours == null ? '/sono' : latestLog.mood_score <= 4 ? '/meditacoes' : '/progresso'}>
+                        {latestLog.sleep_hours == null ? copy.log : latestLog.mood_score <= 4 ? copy.pause : copy.progress} →
+                    </a>
+                </section>
                 <div style={{
                     background: 'var(--bg-card)',
                     backdropFilter: 'blur(20px)',
@@ -212,7 +247,7 @@ export default function DashboardPage() {
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '18px' }}>
                             <div style={{ width: '7px', height: '7px', borderRadius: '50%', background: 'var(--brand-primary)', boxShadow: '0 0 12px var(--brand-primary)' }} />
                             <span style={{ fontSize: '11px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.12em', color: 'var(--fg-muted)', opacity: 0.6 }}>
-                                {t('dashboard.currentState')}
+                                {copy.latest}
                             </span>
                         </div>
                         <h2 style={{
@@ -227,8 +262,7 @@ export default function DashboardPage() {
                         </h2>
                         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                             {[
-                                { label: t('dashboard.sleep', { hours: latestLog.sleep_hours }), },
-                                { label: t('dashboard.focus'), },
+                                { label: copy.sleep + ' · ' + (latestLog.sleep_hours == null ? '—' : latestLog.sleep_hours + ' h') },
                             ].map((pill, i) => (
                                 <span key={i} style={{
                                     padding: '8px 18px',

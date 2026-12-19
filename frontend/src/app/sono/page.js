@@ -1,5 +1,6 @@
 'use client';
-            import { Activity, Moon, Sun, Wind } from 'lucide-react';
+import { Wind } from 'lucide-react';
+import { dailyCopy } from '@/lib/daily.mjs';
 
 import React, { useState, useEffect } from 'react';
 import AppShell from '@/componentes/AppShell';
@@ -12,6 +13,9 @@ import { calculateSleepHours, sleepSummary } from '@/lib/wellness-metrics.mjs';
 export default function SleepPage() {
   const { user } = useAuth();
   const { locale } = useI18n();
+  const copy = dailyCopy(locale);
+  const [quality, setQuality] = useState('');
+  const [selected, setSelected] = useState(null);
   const [sleepLogs, setSleepLogs] = useState([]);
   const [timeframe, setTimeframe] = useState('Day');
   const [referenceDate, setReferenceDate] = useState(null);
@@ -36,7 +40,7 @@ export default function SleepPage() {
     api.getSleepLogs(user.id, 365).then(result => {
       if (!active) return;
       if (result.error) setSleepError(result.error);
-      else setSleepLogs(result.data.logs);
+      else setSleepLogs(result.data.logs.map(row => ({ ...row, hours:Number(row.hours), quality:row.quality == null ? null : Number(row.quality) })));
     });
     return () => { active = false; };
   }, [user?.id]);
@@ -44,13 +48,16 @@ export default function SleepPage() {
   const handleSaveLog = async () => {
     if (!user?.id || savingLog) return;
     const hours = calculateSleepHours(bedTimeInput, wakeTimeInput);
-    if (!hours || hours <= 0 || hours > 24) { setSleepError('Verifique os horários de sono. / Check sleep times.'); return; }
+    if (!hours || hours <= 0 || hours > 24) { setSleepError(copy.invalid); return; }
     setSavingLog(true); setSleepError('');
-    const result = await api.logSleep(user.id, bedTimeInput, wakeTimeInput, hours);
+    const result = await api.logSleep(user.id, bedTimeInput, wakeTimeInput, hours, quality === '' ? undefined : Number(quality));
     setSavingLog(false);
     if (result.error) { setSleepError(result.error); return; }
     const log = result.data.log;
     setSleepLogs(previous => [log, ...previous.filter(entry => entry.id !== log.id)]);
+    setQuality('');
+    setSelected(null);
+    setReferenceDate(new Date());
     setLogModalVisible(false);
   };
 
@@ -58,22 +65,24 @@ export default function SleepPage() {
   const { displayData, weeklyData, sleepScore } = referenceDate
     ? sleepSummary(sleepLogs, timeframe, referenceDate, dateLocale)
     : { displayData: null, weeklyData: [], sleepScore: null };
-  const displayTime = displayData ? (displayData.isAvg ? `${displayData.hours}h` : displayData.bedTime) : '—';
-  const subText = displayData ? (displayData.isAvg ? 'AVERAGE SLEEP' : 'LOGGED BED TIME') : 'SEM DADOS / NO DATA';
+  const displayTime = displayData ? displayData.hours + ' h' : '—';
+  const subText = displayData ? (displayData.isAvg ? copy.avg : copy.sleep) : copy.empty;
+  const detail = weeklyData.find(row => row.date === selected);
+  const max = Math.max(10, ...weeklyData.map(row => row.duration || 0));
 
   return (
-    <AppShell title="sleep sanctuary">
+    <AppShell title={copy.sleep}>
       {sleepError && !logModalVisible && <p role="alert">{sleepError}</p>}
       <div className={`${styles.container} fade-up-stagger`}>
         
         <div className={styles.timeframeTabs} style={{ alignSelf: 'center', margin: '0 auto', width: 'fit-content' }}>
-          {['Day', 'Week', 'Month', 'Year'].map(tab => (
+          {['Day', 'Week', 'Month', 'Year'].map((tab,index) => (
             <button 
-              key={tab} 
+              key={tab}
               className={`${styles.timeframeTab} ${timeframe === tab ? styles.timeframeTabActive : ''}`}
               onClick={() => setTimeframe(tab)}
             >
-              {tab}
+              {copy.periods.split(',')[index]}
             </button>
           ))}
         </div>
@@ -90,49 +99,19 @@ export default function SleepPage() {
                 strokeWidth="1.5" 
               />
               
-              {/* Sleep Arc (approx 11 PM to 7 AM) */}
-              <path 
-                d="M 50 5 A 45 45 0 0 1 95 50 A 45 45 0 0 1 50 95" 
-                fill="none" 
-                stroke="#5B8AF0" 
-                strokeWidth="4" 
-                strokeLinecap="round"
-                transform="rotate(135 50 50)"
-              />
-              
-              {/* Wake Arc (approx 7 AM to 11 PM) */}
-              <path 
-                d="M 50 95 A 45 45 0 0 1 5 50 A 45 45 0 0 1 50 5" 
-                fill="none" 
-                stroke="#F0A070" 
-                strokeWidth="2.5" 
-                strokeLinecap="round"
-                transform="rotate(135 50 50)"
-                opacity="0.6"
-              />
-              
-              {/* Current Time Dot */}
-              <circle cx="50" cy="5" r="3" fill="var(--aura-white)" transform="rotate(320 50 50)">
-                <animateTransform 
-                  attributeName="transform" 
-                  type="rotate" 
-                  from="0 50 50" 
-                  to="360 50 50" 
-                  dur="60s" 
-                  repeatCount="indefinite" 
-                />
-              </circle>
+              {displayData && <circle cx="50" cy="50" r="45" fill="none" stroke="#699cef" strokeWidth="4"
+                pathLength="24" strokeDasharray={displayData.hours + ' 24'} strokeLinecap="round" transform="rotate(-90 50 50)" />}
             </svg>
             
             <div className={styles.clockTime}>
               <h2>{displayTime}</h2>
               <p>{subText}</p>
-              {displayData && !displayData.isAvg && (
-                <p style={{ color: '#5B8AF0', fontWeight: 'bold' }}>{displayData.hours} HRS SLEPT</p>
+              {displayData?.bedTime && (
+                <p style={{ color: '#5B8AF0', fontWeight: 'bold' }}>{displayData.bedTime} – {displayData.wakeTime}</p>
               )}
               
               <button className={styles.logButton} onClick={() => setLogModalVisible(true)} style={{ margin: '16px auto 0' }}>
-                <Wind size={16} /> Log Sleep
+                <Wind size={16} /> {copy.log}
               </button>
             </div>
           </div>
@@ -165,89 +144,34 @@ export default function SleepPage() {
               <div className={styles.scoreValue}>{sleepScore ?? '—'}</div>
             </div>
             <div className={styles.scoreInfo}>
-              <h3>Restorative Sleep</h3>
-              <p>Qualidade registada pelo utilizador / User recorded quality</p>
+              <h3>{copy.quality}</h3>
+              <p>/ 100</p>
             </div>
           </div>
         </section>
 
-        {/* Tonight's Protocol */}
+        <a href="/meditacoes" style={{ color:'var(--fg-foreground)' }}>{copy.pause} →</a>
         <section>
-          <h3 className={styles.sectionTitle}>tonight&apos;s protocol</h3>
-          <div className={styles.protocolGrid}>
-            <div className={styles.phaseCard} style={{ borderLeft: '4px solid var(--aura-aurora-1)' }}>
-              <div className={styles.phaseIcon} style={{ color: 'var(--aura-aurora-1)' }}>
-                <Wind size={20} />
-              </div>
-              <div className={styles.phaseInfo}>
-                <div className={styles.phaseHeader}>
-                  <h4>Wind Down</h4>
-                  <span className={styles.phaseTime}>21:30 - 23:00</span>
-                </div>
-                <p>No blue light. Soft reading or breathwork.</p>
-              </div>
-            </div>
-
-            <div className={styles.phaseCard} style={{ borderLeft: '4px solid var(--aura-aurora-2)' }}>
-              <div className={styles.phaseIcon} style={{ color: 'var(--aura-aurora-2)' }}>
-                <Moon size={20} />
-              </div>
-              <div className={styles.phaseInfo}>
-                <div className={styles.phaseHeader}>
-                  <h4>Core Sleep</h4>
-                  <span className={styles.phaseTime}>23:00 - 03:00</span>
-                </div>
-                <p>Consistent temperature at 18°C.</p>
-              </div>
-            </div>
-
-            <div className={styles.phaseCard} style={{ borderLeft: '4px solid var(--aura-aurora-4)' }}>
-              <div className={styles.phaseIcon} style={{ color: 'var(--aura-aurora-4)' }}>
-                <Activity size={20} />
-              </div>
-              <div className={styles.phaseInfo}>
-                <div className={styles.phaseHeader}>
-                  <h4>Deep Cycle</h4>
-                  <span className={styles.phaseTime}>03:00 - 06:00</span>
-                </div>
-                <p>Peak physical and mental recovery.</p>
-              </div>
-            </div>
-
-            <div className={styles.phaseCard} style={{ borderLeft: '4px solid var(--aura-aurora-5)' }}>
-              <div className={styles.phaseIcon} style={{ color: 'var(--aura-aurora-5)' }}>
-                <Sun size={20} />
-              </div>
-              <div className={styles.phaseInfo}>
-                <div className={styles.phaseHeader}>
-                  <h4>Wake Window</h4>
-                  <span className={styles.phaseTime}>06:00 - 07:30</span>
-                </div>
-                <p>Light exposure within 15 mins of waking.</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Weekly Pattern Chart */}
-        <section>
-          <h3 className={styles.sectionTitle}>weekly efficiency</h3>
+          <h3 className={styles.sectionTitle}>{copy.week}</h3>
+          {detail && <p role="status">{detail.date} · {detail.duration ? detail.duration + ' h' : copy.empty} · {copy.quality} {detail.quality ?? '—'}</p>}
           <div className={styles.chartContainer}>
             <div className={styles.chartGrid}>
               {weeklyData.map((data, i) => (
-                <div key={i} className={styles.chartColumn}>
+                <button key={i} className={styles.chartColumn} onClick={() => setSelected(data.date)}
+                  aria-label={data.date + ' · ' + (data.duration ?? '—')} aria-pressed={selected === data.date}
+                  style={{ border:0, background:'transparent', cursor:'pointer' }}>
                   <div className={styles.chartTooltip}>
                     {data.duration == null ? '—' : data.duration + 'h'}
                   </div>
                   <div 
                     className={styles.chartBar} 
-                    style={{ height: `${Math.min((data.duration ?? 0) / 10, 1) * 100}%` }}
+                    style={{ height: `${Math.min((data.duration ?? 0) / max, 1) * 100}%` }}
                   />
                   <div 
                     className={styles.chartDot} 
                     style={{ display: data.quality == null ? 'none' : undefined, bottom: `${data.quality}%` }}
                   />
-                </div>
+                </button>
               ))}
             </div>
             <div className={styles.chartLabels}>
@@ -263,12 +187,12 @@ export default function SleepPage() {
       {logModalVisible && (
         <div className={styles.modalOverlay}>
           <div className={styles.modalContent} role="dialog" aria-modal="true" aria-labelledby="sleep-log-title">
-            <h3 id="sleep-log-title">Log Sleep Data</h3>
-            <p>Input your times in HH:MM format. We will calculate the total hours automatically.</p>
+            <h3 id="sleep-log-title">{copy.log}</h3>
+            <p>HH:MM</p>
             {sleepError && <p role="alert">{sleepError}</p>}
             
             <div className={styles.inputGroup}>
-              <label htmlFor="sleep-bed-time">Bed Time (e.g. 23:30)</label>
+              <label htmlFor="sleep-bed-time">{copy.bed}</label>
               <input 
                 id="sleep-bed-time" type="time" required disabled={savingLog}
                 value={bedTimeInput} 
@@ -278,7 +202,7 @@ export default function SleepPage() {
             </div>
             
             <div className={styles.inputGroup}>
-              <label htmlFor="sleep-wake-time">Wake Time (e.g. 07:15)</label>
+              <label htmlFor="sleep-wake-time">{copy.wake}</label>
               <input 
                 id="sleep-wake-time" type="time" required disabled={savingLog}
                 value={wakeTimeInput} 
@@ -287,15 +211,21 @@ export default function SleepPage() {
               />
             </div>
 
+            <label className={styles.inputGroup}>{copy.quality}
+              <select value={quality} disabled={savingLog} onChange={event => setQuality(event.target.value)}>
+                <option value="">{copy.optional}</option>
+                {[20,40,60,80,100].map(score => <option key={score} value={score}>{score / 10}/10</option>)}
+              </select>
+            </label>
             {calculateSleepHours(bedTimeInput, wakeTimeInput) !== null && (
               <div className={styles.previewText}>
-                {calculateSleepHours(bedTimeInput, wakeTimeInput)} hours total
+                {calculateSleepHours(bedTimeInput, wakeTimeInput)} h
               </div>
             )}
             
             <div className={styles.modalActions}>
-              <button className={styles.cancelBtn} onClick={() => setLogModalVisible(false)} disabled={savingLog}>Cancel</button>
-              <button className={styles.saveBtn} onClick={handleSaveLog} disabled={savingLog}>{savingLog ? 'Saving…' : 'Save'}</button>
+              <button className={styles.cancelBtn} onClick={() => setLogModalVisible(false)} disabled={savingLog}>{copy.cancel}</button>
+              <button className={styles.saveBtn} onClick={handleSaveLog} disabled={savingLog}>{savingLog ? '…' : copy.save}</button>
             </div>
           </div>
         </div>

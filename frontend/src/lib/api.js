@@ -126,7 +126,7 @@ export const api = {
     getLibraryContent: () => fetchApi('/library/content'),
 
     // Companion Chat
-    chat: (userId, message, conversationId = null, language) => fetchApi('/companion/chat', { method: 'POST', body: { user_id: userId, message, conversation_id: conversationId, language } }),
+    chat: (userId, message, conversationId = null, language = 'pt', share_summary = false) => fetchApi('/companion/chat', { method: 'POST', body: { user_id: userId, message, conversation_id: conversationId, language, share_summary } }),
     getConversations: (userId, limit = 50) => fetchApi(`/companion/${userId}/conversations?limit=${limit}`),
     getConversationMessages: (userId, conversationId) => fetchApi(`/companion/${userId}/conversations/${conversationId}`),
     deleteConversation: (userId, conversationId) => fetchApi(`/companion/${userId}/conversations/${conversationId}`, { method: 'DELETE' }),

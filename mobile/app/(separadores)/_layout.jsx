@@ -1,5 +1,6 @@
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Tabs } from 'expo-router';
-import { View, StyleSheet, Platform } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { useTheme } from '../../constantes/Theme';
 import { useI18n } from '../../i18n';
 import { Feather } from '@expo/vector-icons';
@@ -29,6 +30,7 @@ function TabIcon({ name, focused, colors }) {
 }
 
 export default function TabsLayout() {
+    const insets = useSafeAreaInsets();
     const { colors, theme, setTheme } = useTheme();
     const { t, setLocale } = useI18n();
     useEffect(() => {
@@ -47,7 +49,11 @@ export default function TabsLayout() {
         <Tabs
             screenOptions={({ route }) => ({
                 headerShown: false,
+                tabBarHideOnKeyboard: true,
+                tabBarActiveBackgroundColor: colors.primaryDim,
                 tabBarStyle: [styles.tabBar, {
+                    height: 62 + Math.max(insets.bottom, 6),
+                    paddingBottom: Math.max(insets.bottom, 6),
                     backgroundColor: colors.tabBar,
                     borderTopColor: colors.tabBorder,
                     shadowColor: isDark ? '#000' : 'rgba(0,0,0,0.08)',
@@ -122,8 +128,6 @@ export default function TabsLayout() {
 const styles = StyleSheet.create({
     tabBar: {
         borderTopWidth: 0.5,
-        height: Platform.OS === 'ios' ? 84 : 64,
-        paddingBottom: Platform.OS === 'ios' ? 24 : 8,
         paddingTop: 8,
         elevation: 20,
         shadowOpacity: 0.25,
@@ -132,5 +136,5 @@ const styles = StyleSheet.create({
     },
     tabBarBg: { flex: 1 },
     tabLabel: { fontSize: 10, fontWeight: '600', letterSpacing: 0.3 },
-    tabItem: { paddingTop: 4 },
+    tabItem: { paddingTop: 4, borderRadius: 16 },
 });

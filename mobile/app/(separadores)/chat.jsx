@@ -1,3 +1,5 @@
+import { Feather } from '@expo/vector-icons';
+import { dailyCopy } from '../../../frontend/src/lib/daily.mjs';
 import { useState, useEffect, useRef } from 'react';
 import {
     View, Text, TextInput, TouchableOpacity, FlatList,
@@ -25,6 +27,7 @@ export default function ChatScreen() {
     // Core state
     const [userId, setUserId] = useState(null);
     const [messages, setMessages] = useState([]);
+    const [share, setShare] = useState(false);
     const [input, setInput] = useState('');
     const [sending, setSending] = useState(false);
     
@@ -33,6 +36,7 @@ export default function ChatScreen() {
     const [historyError, setHistoryError] = useState('');
     const [messagesError, setMessagesError] = useState('');
     const [currentThreadId, setCurrentThreadId] = useState(null);
+    useEffect(() => { setShare(false); }, [currentThreadId]);
     const [sidebarOpen, setSidebarOpen] = useState(false);
     
     const listRef = useRef(null);
@@ -116,9 +120,10 @@ export default function ChatScreen() {
         const userMsg = { id: String(Date.now()), role: 'user', content: text };
         setMessages((prev) => [...prev, userMsg]);
         setInput('');
+        setShare(false);
         setSending(true);
 
-        const { data, error } = await api.chat(userId, text, currentThreadId, locale);
+        const { data, error } = await api.chat(userId, text, currentThreadId, locale, share);
         
         if (data?.response) {
             // New thread logic
@@ -233,6 +238,12 @@ export default function ChatScreen() {
                     }
                 />
 
+                <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: share }}
+                    disabled={sending} onPress={() => setShare(value => !value)}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12 }}>
+                    <Feather name={share ? 'check-square' : 'square'} size={19} color={colors.primary} />
+                    <Text style={{ flex: 1, color: colors.textSecondary, fontSize: 12 }}>{dailyCopy(locale).share}</Text>
+                </TouchableOpacity>
                 {/* Input Area */}
                 <View style={[styles.inputArea, { backgroundColor: colors.surface, borderTopColor: colors.divider, paddingBottom: insets.bottom + Spacing.sm }]}>
                     <TextInput

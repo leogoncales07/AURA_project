@@ -20,7 +20,7 @@ async function client(platform, fetch) {
   local.setItem('aura_token', 'expired'); local.setItem('aura_refresh_token', 'refresh'); local.setItem('aura_user', '{"id":"alice"}');
   const context = vm.createContext({ fetch, localStorage: local, sessionStorage: session, AsyncStorage: local,
     window: { location: { port: '3000', protocol: 'http:', hostname: 'localhost' }, dispatchEvent() {} },
-    Constants: {}, serviceUrl, __DEV__: true, process: { env: {} }, console, AbortController, setTimeout, clearTimeout, Event,
+    Constants: {}, NativeModules: { SourceCode: { scriptURL: 'http://192.168.68.56:8081/entry.bundle' } }, serviceUrl, __DEV__: true, process: { env: {} }, console, AbortController, setTimeout, clearTimeout, Event,
   });
   vm.runInContext(source + '\nglobalThis.client = { api, clearSession };', context);
   return { ...context.client, local, session };
@@ -73,3 +73,15 @@ for (const platform of ['web', 'mobile']) {
     assert.equal((await c.api.resetPassword('new-password', 'recovery')).status, 200);
   });
 }
+
+test('mobile: login uses the Metro LAN host, omits expired tokens and reports plain-text throttling', async () => {
+  const c = await client('mobile', async (url, options) => {
+    assert.equal(url, 'http://192.168.68.56:8000/auth/login');
+    assert.equal(options.headers.Authorization, undefined);
+    return new Response('Too many requests', { status: 429, headers: { 'Retry-After': '75' } });
+  });
+  const result = await c.api.login('mobile@example.test', 'synthetic-only');
+  assert.equal(result.status, 429);
+  assert.equal(result.retryAfter, 75);
+  assert.equal(result.error, 'HTTP 429');
+});

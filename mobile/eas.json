@@ -17,6 +17,7 @@
     },
     "ngrok-apk": {
       "extends": "school-apk",
+      "autoIncrement": true,
       "env": {
         "AURA_BUILD_TARGET": "ngrok-apk",
         "EXPO_PUBLIC_API_URL": "https://uncle-yoga-abdominal.ngrok-free.dev"

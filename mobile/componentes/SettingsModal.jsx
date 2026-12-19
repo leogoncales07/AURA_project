@@ -7,6 +7,7 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
+import { dailyCopy } from '../../frontend/src/lib/daily.mjs';
 import { useI18n, SUPPORTED_LOCALES } from '../i18n';
 import LegalNotice from './LegalNotice';
 import { useTheme, Spacing, Radius } from '../constantes/Theme';
@@ -234,6 +235,9 @@ export default function SettingsModal({ visible, onClose }) {
     const [profileBio, setProfileBio]   = useState('');
     const [, setLoggingOut]   = useState(false);
     const [savingProfile, setSavingProfile] = useState(false);
+    const daily = dailyCopy(locale);
+    const [savedTime, setSavedTime] = useState('21:00');
+    const [scheduling, setScheduling] = useState(false);
     const [reminderEnabled, setReminderEnabled] = useState(false);
     const [reminderTime, setReminderTime] = useState('21:00');
     const [langOpen, setLangOpen]        = useState(false);
@@ -262,6 +266,7 @@ export default function SettingsModal({ visible, onClose }) {
                 const p = preferences.data.data;
                 if (p.theme && p.theme !== 'system') setTheme(p.theme);
                 if (p.language) setLocale(p.language);
+                setSavedTime(p.daily_reminder_time || '21:00');
                 setReminderEnabled(p.push_enabled || false); setReminderTime(p.daily_reminder_time || '21:00');
             })().catch(() => Alert.alert('Erro', 'Não foi possível carregar as definições.'));
         }
@@ -351,25 +356,39 @@ export default function SettingsModal({ visible, onClose }) {
         if (changes.theme) setTheme(changes.theme);
         if (changes.language) setLocale(changes.language);
     };
-    const saveReminder = async (enabled) => {
-        if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(reminderTime)) { Alert.alert('Erro', 'Use HH:MM, por exemplo 21:00.'); return; }
-        if (enabled && !await configureDailyReminder(reminderTime, locale)) { Alert.alert('Notificações', 'Ative as notificações nas definições do dispositivo.'); return; }
-        if (!enabled) await cancelDailyMoodReminder();
-        const result = await api.updateUserSettings({ push_enabled: enabled, daily_reminder_time: reminderTime });
-        if (result.error) { await cancelDailyMoodReminder(); Alert.alert('Erro', result.error); return; }
-        setReminderEnabled(enabled);
+    const saveReminder = async (enabled, updateTime = false) => {
+        if (scheduling) return;
+        const time = enabled || updateTime ? reminderTime : savedTime;
+        if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
+            Alert.alert(daily.reminder, 'HH:MM · 21:00');
+            return;
+        }
+        setScheduling(true);
+        try {
+            if (enabled && !await configureDailyReminder(time, locale)) {
+                Alert.alert(daily.reminder, daily.permission);
+                return;
+            }
+            if (!enabled) await cancelDailyMoodReminder();
+            const result = await api.updateUserSettings({ push_enabled: enabled, daily_reminder_time: time });
+            if (result.error) throw Error();
+            setReminderEnabled(enabled);
+            setSavedTime(time);
+            setReminderTime(time);
+            Alert.alert(daily.reminder, daily.saved);
+        } catch {
+            try {
+                if (reminderEnabled) await configureDailyReminder(savedTime, locale);
+                else await cancelDailyMoodReminder();
+            } catch { /* Surface the scheduling failure below. */ }
+            Alert.alert(daily.reminder, daily.error);
+        } finally { setScheduling(false); }
     };
 
     const testReminder = async () => {
         try {
-            if (!await sendTestReminder(locale)) {
-                Alert.alert('Notificações', 'Ative as notificações nas definições do dispositivo.');
-                return;
-            }
-            Alert.alert('Teste agendado', 'A notificação de teste deve aparecer dentro de alguns segundos.');
-        } catch {
-            Alert.alert('Erro', 'Não foi possível agendar a notificação de teste neste dispositivo.');
-        }
+            Alert.alert(daily.test, await sendTestReminder(locale) ? 'AURA · 2 s' : daily.permission);
+        } catch { Alert.alert(daily.test, daily.error); }
     };
 
     const isDark = theme === 'dark';
@@ -530,17 +549,16 @@ export default function SettingsModal({ visible, onClose }) {
             </View>
 
             <SettingCard colors={colors}>
-                <SettingRow label="Lembrete diário / Daily reminder" colors={colors} right={<Switch value={reminderEnabled} onValueChange={saveReminder} />} />
+                <SettingRow label={daily.reminder} colors={colors} right={<Switch disabled={scheduling} value={reminderEnabled} onValueChange={saveReminder} />} />
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                    <TextInput accessibilityLabel="Hora do lembrete / Reminder time" value={reminderTime} onChangeText={setReminderTime} maxLength={5} placeholder="21:00" style={{ color: colors.textPrimary, flex: 1, padding: 12 }} />
-                    <DestructiveButton label="Guardar / Save" colors={colors} onPress={() => saveReminder(reminderEnabled)} />
+                    <TextInput accessibilityLabel={daily.reminder} editable={!scheduling} value={reminderTime} onChangeText={setReminderTime} maxLength={5} placeholder="21:00" style={{ color: colors.textPrimary, flex: 1, padding: 12 }} />
+                    <DestructiveButton label={daily.save} colors={colors} onPress={() => saveReminder(reminderEnabled, true)} />
                 </View>
                 <SettingRow
-                    label="Testar notificação / Test notification"
-                    description="Agenda um teste local dentro de alguns segundos."
+                    label="AURA · 2 s"
                     colors={colors}
                     isLast
-                    right={<DestructiveButton label="Testar" colors={colors} onPress={testReminder} />}
+                    right={<DestructiveButton label={daily.test} colors={colors} onPress={testReminder} />}
                 />
             </SettingCard>
 

@@ -1,720 +1,162 @@
-import { api } from '../../lib/api';
-import React, { useState, useEffect } from 'react';
-import { Alert, View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, TextInput, Platform, KeyboardAvoidingView } from 'react-native';
+import { useState, useCallback, useRef } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import { View, Text, ScrollView, TouchableOpacity, Modal, TextInput, KeyboardAvoidingView, Platform, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Circle, Path } from 'react-native-svg';
 import { useRouter } from 'expo-router';
-import { useI18n } from '../../i18n';
-import { useTheme, Fonts, Spacing, Radius } from '../../constantes/Theme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { api } from '../../lib/api';
+import { useI18n } from '../../i18n';
+import { useTheme } from '../../constantes/Theme';
 import SettingsModal from '../../componentes/SettingsModal';
-
-// SVG components based on the web version
-const ClockHero = ({ sleepData }) => {
-    const { colors, theme } = useTheme();
-    const isDark = theme === 'dark';
-    
-    // Determine center text (time) based on current real time or logged sleep time
-    const displayTime = sleepData ? (sleepData.isAvg ? `${sleepData.hours}h` : sleepData.bedTime) : "22:45";
-    const subText = sleepData ? (sleepData.isAvg ? "AVERAGE SLEEP" : "LOGGED BED TIME") : "WIND DOWN";
-
-    return (
-        <View style={styles.clockContainer}>
-            <Svg viewBox="0 0 100 100" width="200" height="200">
-                {/* Background Circle */}
-                <Circle cx="50" cy="50" r="45" fill="none" stroke={isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.1)"} strokeWidth="1.5" />
-                
-                {/* Sleep Arc (Blueish) */}
-                <Path 
-                    d="M 50 5 A 45 45 0 0 1 95 50 A 45 45 0 0 1 50 95" 
-                    fill="none" 
-                    stroke="#5B8AF0" 
-                    strokeWidth="4" 
-                    strokeLinecap="round"
-                    transform="rotate(135 50 50)"
-                />
-                
-                {/* Wake Arc (Orange-ish) */}
-                <Path 
-                    d="M 50 95 A 45 45 0 0 1 5 50 A 45 45 0 0 1 50 5" 
-                    fill="none" 
-                    stroke="#F0A070" 
-                    strokeWidth="2.5" 
-                    strokeLinecap="round"
-                    transform="rotate(135 50 50)"
-                    opacity="0.6"
-                />
-                
-                {/* Current Time Dot */}
-                <Circle cx="50" cy="5" r="3" fill={isDark ? "#fff" : "#111"} transform="rotate(320 50 50)" />
-            </Svg>
-            
-            <View style={[styles.clockTimeCentral, { position: 'absolute' }]}>
-                <Text style={[styles.clockTimeText, { color: colors.textPrimary }]}>{displayTime}</Text>
-                <Text style={[styles.clockWindText, { color: colors.textTertiary }]}>{subText}</Text>
-                {sleepData && !sleepData.isAvg && (
-                    <Text style={[styles.clockWindText, { color: '#5B8AF0', marginTop: 4 }]}>{sleepData.hours} HRS SLEPT</Text>
-                )}
-            </View>
-        </View>
-    );
-};
+import { Landscape, ChoiceRow, DailyAction } from '../../componentes/Daily';
+import { dailyCopy } from '../../../frontend/src/lib/daily.mjs';
+import { calculateSleepHours, sleepSummary } from '../../../frontend/src/lib/wellness-metrics.mjs';
 
 export default function SleepTab() {
-    const { t } = useI18n();
-    const { colors, theme } = useTheme();
+    const { locale, t } = useI18n();
+    const copy = dailyCopy(locale);
+    const { colors } = useTheme();
     const insets = useSafeAreaInsets();
     const router = useRouter();
-    const isDark = theme === 'dark';
-    
-    const [user, setUser] = useState(null);
-    const [settingsVisible, setSettingsVisible] = useState(false);
-    
-    const [sleepLogs, setSleepLogs] = useState([]);
-    const [timeframe, setTimeframe] = useState('Day');
+    const [owner, setOwner] = useState(null);
+    const [logs, setLogs] = useState([]);
+    const [settings, setSettings] = useState(false);
+    const [period, setPeriod] = useState('Day');
+    const [selected, setSelected] = useState(null);
+    const [open, setOpen] = useState(false);
+    const [bed, setBed] = useState('23:30');
+    const [wake, setWake] = useState('07:00');
+    const [quality, setQuality] = useState(null);
+    const [saving, setSaving] = useState(false);
+    const [loading, setLoading] = useState(true);
+    const [offline, setOffline] = useState(false);
+    const [failed, setFailed] = useState(false);
+    const generation = useRef(0);
 
-    // Modal
-    const [logModalVisible, setLogModalVisible] = useState(false);
-    const [bedTimeInput, setBedTimeInput] = useState('23:30');
-    const [wakeTimeInput, setWakeTimeInput] = useState('07:00');
-
-    // Automatic calculation logic
-    const calculateHours = (bed, wake) => {
-        const bedParts = bed.split(':');
-        const wakeParts = wake.split(':');
-        if (bedParts.length !== 2 || wakeParts.length !== 2) return null;
-        
-        const bedH = parseInt(bedParts[0], 10);
-        const bedM = parseInt(bedParts[1], 10);
-        const wakeH = parseInt(wakeParts[0], 10);
-        const wakeM = parseInt(wakeParts[1], 10);
-        
-        if (isNaN(bedH) || isNaN(bedM) || isNaN(wakeH) || isNaN(wakeM)) return null;
-
-        const bedDecimal = bedH + (bedM / 60);
-        const wakeDecimal = wakeH + (wakeM / 60);
-
-        let diff = wakeDecimal - bedDecimal;
-        if (diff <= 0) {
-            diff += 24; // Crosses midnight
-        }
-        return parseFloat(diff.toFixed(1));
-    };
-
-    const [savingLog, setSavingLog] = useState(false);
-    const handleSaveLog = async () => {
-        if (!user?.id || savingLog) return;
-        const hours = calculateHours(bedTimeInput, wakeTimeInput);
-        if (!hours || hours <= 0 || hours > 24) { Alert.alert('Erro', 'Verifique os horários de sono.'); return; }
-        setSavingLog(true);
-        const result = await api.logSleep(user.id, bedTimeInput, wakeTimeInput, hours);
-        setSavingLog(false);
-        if (result.error) { Alert.alert('Erro', result.error); return; }
-        setSleepLogs(previous => [result.data.log, ...previous]);
-        setLogModalVisible(false);
-    };
-
-    useEffect(() => {
-        (async () => {
-            const stored = await AsyncStorage.getItem('aura_user');
-            if (!stored) return;
-            const u = JSON.parse(stored); setUser(u);
-            const result = await api.getSleepLogs(u.id, 365);
-            if (result.error) Alert.alert('Erro', result.error);
-            else setSleepLogs(result.data.logs);
-        })();
+    const load = useCallback(async () => {
+        const version = ++generation.current;
+        setLoading(true);
+        try {
+            const id = JSON.parse(await AsyncStorage.getItem('aura_user'))?.id;
+            if (!id || version !== generation.current) return;
+            setOwner(id);
+            const key = 'aura_cache_sleep_' + id;
+            let stored;
+            try { stored = JSON.parse(await AsyncStorage.getItem(key)); } catch { /* Fetch fresh data */ }
+            if (version !== generation.current) return;
+            setLogs(Array.isArray(stored) ? stored : []);
+            setOffline(false);
+            const result = await api.getSleepLogs(id, 365);
+            if (version !== generation.current) return;
+            if (!Array.isArray(result.data?.logs)) throw Error();
+            const rows = result.data.logs.map(({ id, hours, quality, bedTime, wakeTime, timestamp, created_at }) =>
+                ({ id, hours: Number(hours), quality: quality == null ? null : Number(quality), bedTime, wakeTime, timestamp, created_at }));
+            setLogs(rows);
+            setOffline(false);
+            await AsyncStorage.setItem(key, JSON.stringify(rows));
+        } catch { if (version === generation.current) setOffline(true); }
+        finally { if (version === generation.current) setLoading(false); }
     }, []);
+    useFocusEffect(useCallback(() => {
+        load();
+        return () => { generation.current++; };
+    }, [load]));
 
-    const getAggregatedData = () => {
-        if (!sleepLogs || !sleepLogs.length) return null;
-        const now = new Date();
-        let filtered = [];
-        
-        if (timeframe === 'Day') {
-             return sleepLogs[0]; 
-        } else if (timeframe === 'Week') {
-             const limit = new Date(now.setDate(now.getDate() - 7));
-             filtered = sleepLogs.filter(l => new Date(l.timestamp) >= limit);
-        } else if (timeframe === 'Month') {
-             const limit = new Date(now.setDate(now.getDate() - 30));
-             filtered = sleepLogs.filter(l => new Date(l.timestamp) >= limit);
-        } else if (timeframe === 'Year') {
-             const limit = new Date(now.setFullYear(now.getFullYear() - 1));
-             filtered = sleepLogs.filter(l => new Date(l.timestamp) >= limit);
-        }
-
-        if(!filtered.length) return null; // fallback to oldest/latest
-
-        const avgHours = filtered.reduce((acc, obj) => acc + obj.hours, 0) / filtered.length;
-        return {
-             hours: parseFloat(avgHours.toFixed(1)),
-             bedTime: "--:--", 
-             isAvg: true
-        }
-    };
-
-    const displayData = getAggregatedData();
-
-    const weeklyData = Array.from({ length: 7 }, (_, index) => {
-        const day = new Date(); day.setDate(day.getDate() - 6 + index);
-        const entry = sleepLogs.find(log => log.timestamp?.startsWith(day.toISOString().slice(0,10)));
-        return { day: day.toLocaleDateString(undefined, { weekday: 'short' }), duration: entry?.hours ?? null, quality: entry?.quality ?? null };
-    });
-    const qualityLogs = sleepLogs.filter(log => log.quality != null);
-    const sleepScore = qualityLogs.length ? Math.round(qualityLogs.reduce((sum, log) => sum + log.quality, 0) / qualityLogs.length) : '—';
-
-    return (
-        <View style={[styles.container, { backgroundColor: colors.bg }]}>
-            <View style={[styles.header, { paddingTop: insets.top + Spacing.md }]}>
-                <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>sleep sanctuary</Text>
-                
-                <View style={styles.headerRight}>
-                    <TouchableOpacity 
-                        style={[styles.smallLogButton, { backgroundColor: colors.primaryDim }]} 
-                        onPress={() => setLogModalVisible(true)}
-                    >
-                        <Feather name="plus" size={14} color={colors.primary} />
-                        <Text style={[styles.smallLogButtonText, { color: colors.primary }]}>{t('sleepTab.logData') || 'Log'}</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                        style={[styles.avatarBtn, { borderColor: isDark ? 'rgba(255,255,255,0.3)' : 'rgba(16,185,129,0.35)' }]}
-                        onPress={() => setSettingsVisible(true)}
-                        activeOpacity={0.8}
-                    >
-                        <LinearGradient
-                            colors={[colors.primary, colors.secondary]}
-                            style={StyleSheet.absoluteFillObject}
-                            start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-                        />
-                        <Text style={styles.avatarText}>{user?.name?.[0] || 'U'}</Text>
-                    </TouchableOpacity>
-                </View>
-            </View>
-
-            <ScrollView 
-                style={styles.scrollContent} 
-                contentContainerStyle={styles.scrollInner}
-                showsVerticalScrollIndicator={false}
-            >
-                {/* Timeframe Tabs */}
-                <View style={styles.timeframeTabs}>
-                    {['Day', 'Week', 'Month', 'Year'].map(tab => (
-                        <TouchableOpacity 
-                            key={tab} 
-                            style={[
-                                styles.timeframeTab, 
-                                timeframe === tab && { backgroundColor: isDark ? colors.surface : colors.primaryDim }
-                            ]}
-                            onPress={() => setTimeframe(tab)}
-                        >
-                            <Text style={[
-                                styles.timeframeText, 
-                                timeframe === tab 
-                                    ? { color: colors.primary, fontFamily: Fonts.bold.fontFamily, fontWeight: '700' } 
-                                    : { color: colors.textSecondary }
-                            ]}>
-                                {t(`sleepTab.${tab.toLowerCase()}`) || tab}
-                            </Text>
-                        </TouchableOpacity>
-                    ))}
-                </View>
-
-                {/* Main Hero */}
-                <ClockHero sleepData={displayData} />
-
-                {/* Score Section */}
-                <View style={[styles.scoreCard, { backgroundColor: colors.surface }]}>
-                    <View style={styles.scoreCircle}>
-                        <Text style={[styles.scoreValueText, { color: colors.textPrimary }]}>{sleepScore}</Text>
-                    </View>
-                    <View style={styles.scoreTextCont}>
-                        <Text style={[styles.scoreTitle, { color: colors.textPrimary }]}>Restorative Sleep</Text>
-                        <Text style={[styles.scoreSubtitle, { color: colors.textTertiary }]}>Qualidade registada / Recorded quality</Text>
-                    </View>
-                </View>
-
-
-
-                {/* Tonight's Protocol */}
-                <Text style={[styles.sectionHeading, { color: colors.textSecondary, marginTop: Spacing.xl }]}>
-                    TONIGHT&apos;S PROTOCOL
-                </Text>
-
-                <View style={[styles.protocolCard, { backgroundColor: colors.surface, borderLeftColor: '#4FC3F7' }]}>
-                    <View style={[styles.iconBox, { backgroundColor: 'rgba(79,195,247,0.15)' }]}>
-                        <Feather name="wind" size={18} color="#4FC3F7" />
-                    </View>
-                    <View style={styles.protocolInfo}>
-                        <View style={styles.protocolHeaderRow}>
-                            <Text style={[styles.protocolTitle, { color: colors.textPrimary }]}>Wind Down</Text>
-                            <Text style={[styles.protocolTime, { color: colors.textTertiary }]}>21:30 - 23:00</Text>
-                        </View>
-                        <Text style={[styles.protocolDesc, { color: colors.textTertiary }]}>No blue light. Soft reading or breathwork.</Text>
-                    </View>
-                </View>
-
-                <View style={[styles.protocolCard, { backgroundColor: colors.surface, borderLeftColor: '#5B8AF0' }]}>
-                    <View style={[styles.iconBox, { backgroundColor: 'rgba(91,138,240,0.15)' }]}>
-                        <Feather name="moon" size={18} color="#5B8AF0" />
-                    </View>
-                    <View style={styles.protocolInfo}>
-                        <View style={styles.protocolHeaderRow}>
-                            <Text style={[styles.protocolTitle, { color: colors.textPrimary }]}>Core Sleep</Text>
-                            <Text style={[styles.protocolTime, { color: colors.textTertiary }]}>23:00 - 03:00</Text>
-                        </View>
-                        <Text style={[styles.protocolDesc, { color: colors.textTertiary }]}>Consistent temperature at 18°C.</Text>
-                    </View>
-                </View>
-
-                <View style={[styles.protocolCard, { backgroundColor: colors.surface, borderLeftColor: '#9E9E9E' }]}>
-                    <View style={[styles.iconBox, { backgroundColor: 'rgba(158,158,158,0.15)' }]}>
-                        <Feather name="activity" size={18} color="#9E9E9E" />
-                    </View>
-                    <View style={styles.protocolInfo}>
-                        <View style={styles.protocolHeaderRow}>
-                            <Text style={[styles.protocolTitle, { color: colors.textPrimary }]}>Deep Cycle</Text>
-                            <Text style={[styles.protocolTime, { color: colors.textTertiary }]}>03:00 - 06:00</Text>
-                        </View>
-                        <Text style={[styles.protocolDesc, { color: colors.textTertiary }]}>Peak physical and mental recovery.</Text>
-                    </View>
-                </View>
-
-                <View style={[styles.protocolCard, { backgroundColor: colors.surface, borderLeftColor: '#FFB340' }]}>
-                    <View style={[styles.iconBox, { backgroundColor: 'rgba(255,179,64,0.15)' }]}>
-                        <Feather name="sun" size={18} color="#FFB340" />
-                    </View>
-                    <View style={styles.protocolInfo}>
-                        <View style={styles.protocolHeaderRow}>
-                            <Text style={[styles.protocolTitle, { color: colors.textPrimary }]}>Wake Window</Text>
-                            <Text style={[styles.protocolTime, { color: colors.textTertiary }]}>06:00 - 07:30</Text>
-                        </View>
-                        <Text style={[styles.protocolDesc, { color: colors.textTertiary }]}>Light exposure within 15 mins of waking.</Text>
-                    </View>
-                </View>
-
-                {/* Weekly Efficiency */}
-                <Text style={[styles.sectionHeading, { color: colors.textSecondary, marginTop: Spacing.xl }]}>
-                    WEEKLY EFFICIENCY
-                </Text>
-                
-                <View style={[styles.weeklyCard, { backgroundColor: colors.surface }]}>
-                    <View style={styles.chartGrid}>
-                        {weeklyData.map((data, i) => (
-                            <View key={i} style={styles.chartColumn}>
-                                {/* Invisible max height container (approx 100px) */}
-                                <View style={styles.chartBarArea}>
-                                    {data.quality != null && <View style={[styles.chartDot, { bottom: `${data.quality}%` }]} />}
-                                    <View style={[styles.chartBar, { height: `${(data.duration / 10) * 100}%` }]} />
-                                </View>
-                                <Text style={[styles.chartLabelText, { color: colors.textTertiary }]}>{data.day}</Text>
-                            </View>
-                        ))}
-                    </View>
-                </View>
-
-                {/* New Feature: Rest Environment */}
-                <Text style={[styles.sectionHeading, { color: colors.textSecondary, marginTop: Spacing.xl }]}>
-                    REST ENVIRONMENT
-                </Text>
-
-                <TouchableOpacity 
-                    style={[styles.protocolCard, { backgroundColor: colors.surface, borderLeftColor: '#F0A070' }]} 
-                    onPress={() => router.push('/(separadores)/meditations')}
-                >
-                    <View style={[styles.iconBox, { backgroundColor: 'rgba(240,160,112,0.15)' }]}>
-                        <Feather name="headphones" size={18} color="#F0A070" />
-                    </View>
-                    <View style={styles.protocolInfo}>
-                        <View style={styles.protocolHeaderRow}>
-                            <Text style={[styles.protocolTitle, { color: colors.textPrimary }]}>White Noise & Sounds</Text>
-                        </View>
-                        <Text style={[styles.protocolDesc, { color: colors.textTertiary }]}>Brown noise, rain, and deep focus.</Text>
-                    </View>
+    const hours = calculateSleepHours(bed, wake);
+    async function save() {
+        if (!owner || saving || !hours) return;
+        setSaving(true);
+        setFailed(false);
+        try {
+            const result = await api.logSleep(owner, bed, wake, hours, quality == null ? undefined : quality * 10);
+            if (!result.data?.log) throw Error();
+            const row = result.data.log;
+            const next = [{ id: row.id, hours, bedTime: bed, wakeTime: wake, quality: quality == null ? null : quality * 10,
+                timestamp: row.timestamp || row.created_at }, ...logs.filter(item => item.id !== row.id)].slice(0,365);
+            setLogs(next);
+            setSelected(null);
+            setQuality(null);
+            setPeriod('Day');
+            setOpen(false);
+            await AsyncStorage.setItem('aura_cache_sleep_' + owner, JSON.stringify(next)).catch(() => setOffline(true));
+        } catch { setFailed(true); }
+        finally { setSaving(false); }
+    }
+    const { displayData, weeklyData, sleepScore } = sleepSummary(logs, period, new Date(), locale === 'pt' ? 'pt-PT' : locale);
+    const detail = weeklyData.find(day => day.date === selected);
+    const max = Math.max(10, ...weeklyData.map(day => day.duration || 0));
+    const text = { color: colors.textPrimary, fontSize:16 };
+    const muted = { color: colors.textSecondary, fontSize:14 };
+    const row = { flexDirection:'row', alignItems:'center', justifyContent:'space-between', gap:6 };
+    const card = { backgroundColor:colors.card, padding:18, borderRadius:22, gap:16, marginVertical:16 };
+    return <View style={{ flex:1, backgroundColor:colors.bg }}>
+        <ScrollView contentContainerStyle={{ padding:18, paddingTop:insets.top + 12, paddingBottom:40 }}
+            refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}>
+            <View style={[row, { marginBottom:18 }]}>
+                <Text accessibilityRole="header" style={[text, { fontSize:32, fontWeight:'600' }]}>{copy.sleep}</Text>
+                <TouchableOpacity accessibilityLabel={t('settings.title')} accessibilityRole="button" onPress={() => setSettings(true)} style={{ padding:12 }}>
+                    <Feather name="settings" size={21} color={colors.textPrimary} />
                 </TouchableOpacity>
-
-
-
-                <View style={{ height: 40 }} />
-            </ScrollView>
-
-            <SettingsModal visible={settingsVisible} onClose={() => setSettingsVisible(false)} />
-
-            {/* Log Data Modal */}
-            <Modal
-                visible={logModalVisible}
-                transparent={true}
-                animationType="slide"
-                onRequestClose={() => setLogModalVisible(false)}
-            >
-                <KeyboardAvoidingView 
-                    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                    style={styles.modalOverlay}
-                >
-                    <View style={[styles.modalContent, { backgroundColor: colors.surface }]}>
-                        <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>
-                            {t('sleepTab.logData') || 'Log Sleep'}
-                        </Text>
-                        
-                        <Text style={[styles.modalDesc, { color: colors.textSecondary }]}>
-                            Input your times in HH:MM format. We will calculate the total hours automatically.
-                        </Text>
-
-                        <Text style={[styles.label, { color: colors.textSecondary }]}>
-                            {t('sleepTab.bedTime') || 'Bed Time'} (e.g. 23:30)
-                        </Text>
-                        <TextInput
-                            style={[styles.input, { backgroundColor: colors.inputBg, color: colors.textPrimary }]}
-                            value={bedTimeInput}
-                            onChangeText={setBedTimeInput}
-                            placeholder="23:30"
-                            placeholderTextColor={colors.textGhost}
-                        />
-
-                        <Text style={[styles.label, { color: colors.textSecondary }]}>
-                            {t('sleepTab.wakeUpTime') || 'Wake Time'} (e.g. 07:15)
-                        </Text>
-                        <TextInput
-                            style={[styles.input, { backgroundColor: colors.inputBg, color: colors.textPrimary }]}
-                            value={wakeTimeInput}
-                            onChangeText={setWakeTimeInput}
-                            placeholder="07:15"
-                            placeholderTextColor={colors.textGhost}
-                        />
-
-                        {/* Live calculation preview */}
-                        {calculateHours(bedTimeInput, wakeTimeInput) !== null && (
-                            <Text style={[styles.previewText, { color: colors.primary }]}>
-                                {calculateHours(bedTimeInput, wakeTimeInput)} hours total
-                            </Text>
-                        )}
-
-                        <View style={styles.modalActions}>
-                            <TouchableOpacity style={styles.modalCancel} onPress={() => setLogModalVisible(false)}>
-                                <Text style={[styles.modalCancelText, { color: colors.textTertiary }]}>
-                                    {t('common.cancel') || 'Cancel'}
-                                </Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity style={[styles.modalSave, { backgroundColor: colors.primary }]} onPress={handleSaveLog} disabled={savingLog}>
-                                <Text style={styles.modalSaveText}>
-                                    {t('common.save') || 'Save'}
-                                </Text>
-                            </TouchableOpacity>
+            </View>
+            {offline && <View style={{ gap:10, marginBottom:14 }}>
+                <Text accessibilityRole="alert" style={muted}>{copy.offline}</Text>
+                <DailyAction icon="refresh-cw" onPress={load}>{copy.retry}</DailyAction>
+            </View>}
+            <View style={[row, { marginBottom:16 }]}>
+                {['Day','Week','Month','Year'].map((key,i) => <TouchableOpacity key={key} accessibilityRole="button"
+                    accessibilityState={{ selected:period === key }} onPress={() => setPeriod(key)}
+                    style={{ flex:1, alignItems:'center', paddingVertical:14, borderRadius:16, backgroundColor:period === key ? colors.primaryDim : colors.card }}>
+                    <Text style={muted}>{copy.periods.split(',')[i]}</Text>
+                </TouchableOpacity>)}
+            </View>
+            <Landscape night>
+                <Text style={{ color:'#d5eee9' }}>{displayData?.isAvg ? copy.avg : copy.sleep}</Text>
+                <Text style={{ color:'white', fontSize:displayData ? 42 : 22, marginVertical:15 }}>
+                    {displayData ? displayData.hours + ' h' : loading ? '…' : copy.empty}
+                </Text>
+                {displayData?.bedTime && <Text style={{ color:'white', marginBottom:18 }}>{displayData.bedTime} – {displayData.wakeTime || '—'}</Text>}
+                <Text style={{ color:'#d5eee9', marginTop:14 }}>{copy.quality} · {sleepScore == null ? '—' : sleepScore + '/100'}</Text>
+            </Landscape>
+            <DailyAction disabled={loading || !owner} icon="plus" onPress={() => { setOpen(true); setFailed(false); }}>{copy.log}</DailyAction>
+            <View style={card}>
+                <Text style={[text, { fontWeight:'600' }]}>{copy.week}</Text>
+                <View style={row}>
+                    {weeklyData.map(day => <TouchableOpacity key={day.date} accessibilityRole="button"
+                        accessibilityState={{ selected:day.date === selected }} onPress={() => setSelected(day.date)}
+                        style={{ flex:1, alignItems:'center', gap:8 }}>
+                        <Text style={[muted, { fontSize:11 }]}>{day.duration ?? '—'}</Text>
+                        <View style={{ height:105, width:'70%', borderRadius:12, overflow:'hidden', justifyContent:'flex-end', backgroundColor:colors.inputBg }}>
+                            <View style={{ height:(day.duration || 0) / max * 100 + '%', backgroundColor:day.date === selected ? colors.primary : '#679edd' }} />
                         </View>
-                    </View>
-                </KeyboardAvoidingView>
-            </Modal>
-        </View>
-    );
+                        <Text style={[muted, { fontSize:11 }]}>{day.day}</Text>
+                    </TouchableOpacity>)}
+                </View>
+                {detail && <Text accessibilityLiveRegion="polite" style={muted}>{detail.date} · {detail.duration ? detail.duration + ' h' : copy.empty} · {copy.quality} {detail.quality ?? '—'}</Text>}
+            </View>
+            <DailyAction icon="wind" onPress={() => router.push('/(separadores)/meditations')}>{copy.pause}</DailyAction>
+        </ScrollView>
+        <SettingsModal visible={settings} onClose={() => setSettings(false)} />
+        <Modal visible={open} transparent animationType="slide" onRequestClose={() => !saving && setOpen(false)}>
+            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex:1, justifyContent:'flex-end', backgroundColor:'#07192c88' }}>
+                <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow:0, backgroundColor:colors.card, borderTopLeftRadius:24, borderTopRightRadius:24 }}
+                    contentContainerStyle={{ padding:22, paddingBottom:24 + insets.bottom, gap:12 }}>
+                    <Text style={[text, { fontSize:24 }]}>{copy.log}</Text>
+                    <View style={row}>{[[copy.bed,bed,setBed],[copy.wake,wake,setWake]].map(([label,value,update]) =>
+                        <View key={label} style={{ flex:1, gap:8 }}>
+                            <Text style={muted}>{label}</Text>
+                            <TextInput accessibilityLabel={label} value={value} onChangeText={update} editable={!saving} maxLength={5}
+                                style={[text,{ padding:14, borderRadius:14, backgroundColor:colors.inputBg }]} />
+                        </View>)}</View>
+                    <Text style={muted}>{hours ? hours + ' h' : copy.invalid}</Text>
+                    <Text style={text}>{copy.quality} · {copy.optional}</Text>
+                    <ChoiceRow values={[2,4,6,8,10]} label={copy.quality} disabled={saving} value={quality}
+                        onChange={n => setQuality(n === quality ? null : n)} />
+                    {failed && <Text accessibilityRole="alert" style={text}>{copy.error}</Text>}
+                    <DailyAction disabled={!hours || saving} icon="check" onPress={save}>{saving ? '…' : copy.save}</DailyAction>
+                    <TouchableOpacity disabled={saving} onPress={() => setOpen(false)} style={{ padding:15, alignItems:'center' }}><Text style={text}>{copy.cancel}</Text></TouchableOpacity>
+                </ScrollView>
+            </KeyboardAvoidingView>
+        </Modal>
+    </View>;
 }
-
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-    },
-    header: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingHorizontal: Spacing.lg,
-        paddingBottom: Spacing.md,
-    },
-    headerTitle: {
-        fontSize: 24,
-        fontFamily: Fonts.serif.fontFamily, // Matching the serif/gentle font of the web if available, else system
-        fontWeight: Fonts.medium.fontWeight,
-    },
-    smallLogButton: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 4,
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderRadius: Radius.full,
-    },
-    smallLogButtonText: {
-        fontSize: 12,
-        fontFamily: Fonts.semibold.fontFamily,
-        fontWeight: Fonts.semibold.fontWeight,
-    },
-    scrollContent: {
-        flex: 1,
-    },
-    scrollInner: {
-        paddingHorizontal: Spacing.md,
-        paddingTop: Spacing.md,
-    },
-    clockContainer: {
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginVertical: Spacing.xl,
-        position: 'relative',
-    },
-    clockTimeCentral: {
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    clockTimeText: {
-        fontSize: 32,
-        fontFamily: Fonts.serif.fontFamily,
-        fontWeight: Fonts.regular.fontWeight,
-        marginBottom: 4,
-    },
-    clockWindText: {
-        fontSize: 10,
-        letterSpacing: 2,
-        fontFamily: Fonts.medium.fontFamily,
-        fontWeight: Fonts.medium.fontWeight,
-        textTransform: 'uppercase',
-    },
-    scoreCard: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        padding: Spacing.lg,
-        borderRadius: Radius.md,
-        borderWidth: 1,
-        borderColor: 'rgba(0,0,0,0.05)',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 8,
-        elevation: 2,
-    },
-    scoreCircle: {
-        width: 48,
-        height: 48,
-        borderRadius: 24,
-        borderWidth: 2,
-        borderColor: '#5B8AF0',
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginRight: Spacing.md,
-    },
-    scoreValueText: {
-        fontSize: 18,
-        fontFamily: Fonts.bold.fontFamily,
-        fontWeight: Fonts.bold.fontWeight,
-    },
-    scoreTextCont: {
-        flex: 1,
-    },
-    scoreTitle: {
-        fontSize: 16,
-        fontFamily: Fonts.semibold.fontFamily,
-        fontWeight: Fonts.semibold.fontWeight,
-        marginBottom: 2,
-    },
-    scoreSubtitle: {
-        fontSize: 12,
-        fontFamily: Fonts.regular.fontFamily,
-        fontWeight: Fonts.regular.fontWeight,
-    },
-    sectionHeading: {
-        fontSize: 10,
-        fontFamily: Fonts.semibold.fontFamily,
-        fontWeight: Fonts.semibold.fontWeight,
-        letterSpacing: 1.5,
-        marginBottom: Spacing.md,
-    },
-    protocolCard: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        padding: Spacing.md,
-        borderRadius: Radius.md,
-        borderLeftWidth: 4,
-        marginBottom: Spacing.md,
-        borderWidth: 1,
-        borderColor: 'rgba(0,0,0,0.05)',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.03,
-        shadowRadius: 4,
-        elevation: 1,
-    },
-    iconBox: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginRight: Spacing.md,
-    },
-    protocolInfo: {
-        flex: 1,
-    },
-    protocolHeaderRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        marginBottom: 4,
-    },
-    protocolTitle: {
-        fontSize: 15,
-        fontFamily: Fonts.medium.fontFamily,
-        fontWeight: Fonts.medium.fontWeight,
-    },
-    protocolTime: {
-        fontSize: 11,
-        fontFamily: Fonts.regular.fontFamily,
-        fontWeight: Fonts.regular.fontWeight,
-    },
-    protocolDesc: {
-        fontSize: 12,
-        fontFamily: Fonts.regular.fontFamily,
-        fontWeight: Fonts.regular.fontWeight,
-    },
-    weeklyCard: {
-        padding: Spacing.lg,
-        borderRadius: Radius.md,
-        borderWidth: 1,
-        borderColor: 'rgba(0,0,0,0.05)',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 8,
-        elevation: 2,
-    },
-    chartGrid: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'flex-end',
-        height: 120,
-        paddingTop: 10,
-    },
-    chartColumn: {
-        alignItems: 'center',
-        width: '12%',
-        height: '100%',
-        justifyContent: 'flex-end',
-    },
-    chartBarArea: {
-        height: 80,
-        width: '100%',
-        alignItems: 'center',
-        justifyContent: 'flex-end',
-        marginBottom: 8,
-        position: 'relative',
-    },
-    chartBar: {
-        width: 12,
-        backgroundColor: '#AEE4D7',
-        borderRadius: 2,
-    },
-    chartDot: {
-        width: 4,
-        height: 4,
-        borderRadius: 2,
-        backgroundColor: '#06B6D4',
-        position: 'absolute',
-        zIndex: 2,
-        marginLeft: -2,
-        left: '50%',
-    },
-    chartLabelText: {
-        fontSize: 10,
-        fontFamily: Fonts.medium.fontFamily,
-        fontWeight: Fonts.medium.fontWeight,
-    },
-    modalOverlay: {
-        flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.5)',
-        justifyContent: 'center',
-        padding: Spacing.lg,
-    },
-    modalContent: {
-        borderRadius: Radius.lg,
-        padding: Spacing.xl,
-    },
-    modalTitle: {
-        fontSize: 20,
-        fontFamily: Fonts.semibold.fontFamily,
-        fontWeight: Fonts.semibold.fontWeight,
-        marginBottom: Spacing.xs,
-    },
-    modalDesc: {
-        fontSize: 13,
-        marginBottom: Spacing.lg,
-    },
-    label: {
-        fontSize: 14,
-        marginBottom: Spacing.xs,
-        marginTop: Spacing.sm,
-        fontFamily: Fonts.medium.fontFamily,
-        fontWeight: Fonts.medium.fontWeight,
-    },
-    input: {
-        borderRadius: Radius.sm,
-        padding: Spacing.md,
-        fontSize: 16,
-        borderWidth: 1,
-        borderColor: 'transparent',
-    },
-    previewText: {
-        marginTop: Spacing.md,
-        fontSize: 14,
-        fontFamily: Fonts.semibold.fontFamily,
-        fontWeight: Fonts.semibold.fontWeight,
-    },
-    modalActions: {
-        flexDirection: 'row',
-        justifyContent: 'flex-end',
-        marginTop: Spacing.lg,
-        gap: Spacing.md,
-    },
-    modalCancel: {
-        padding: Spacing.md,
-    },
-    modalCancelText: {
-        fontSize: 16,
-        fontFamily: Fonts.medium.fontFamily,
-        fontWeight: Fonts.medium.fontWeight,
-    },
-    modalSave: {
-        paddingHorizontal: Spacing.xl,
-        paddingVertical: Spacing.md,
-        borderRadius: Radius.full,
-    },
-    modalSaveText: {
-        color: '#fff',
-        fontSize: 16,
-        fontFamily: Fonts.semibold.fontFamily,
-        fontWeight: Fonts.semibold.fontWeight,
-    },
-    timeframeTabs: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        backgroundColor: 'rgba(0,0,0,0.03)',
-        borderRadius: Radius.full,
-        padding: 4,
-        marginBottom: Spacing.md,
-    },
-    timeframeTab: {
-        flex: 1,
-        paddingVertical: 8,
-        alignItems: 'center',
-        borderRadius: Radius.full,
-    },
-    timeframeText: {
-        fontSize: 13,
-        fontFamily: Fonts.medium.fontFamily,
-        fontWeight: Fonts.medium.fontWeight,
-    },
-    headerRight: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: Spacing.md,
-    },
-    avatarBtn: {
-        width: 36, height: 36, borderRadius: 18,
-        overflow: 'hidden', alignItems: 'center', justifyContent: 'center',
-        borderWidth: 1,
-    },
-    avatarText: {
-        fontFamily: Fonts.bold.fontFamily,
-        fontWeight: Fonts.bold.fontWeight,
-        color: '#fff', fontSize: 14, zIndex: 10,
-    },
-
-});

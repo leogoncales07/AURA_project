@@ -1,8 +1,11 @@
-import { useState, useEffect, useCallback } from 'react';
+import { Feather } from '@expo/vector-icons';
+import { useState, useRef, useCallback } from 'react';
+import { dailyCopy } from '../../../frontend/src/lib/daily.mjs';
+import { Landscape, ChoiceRow, DailyAction } from '../../componentes/Daily';
 import { useFocusEffect } from '@react-navigation/native';
 import {
     View, Text, ScrollView, TouchableOpacity,
-    StyleSheet, RefreshControl, Dimensions, Appearance
+    StyleSheet, RefreshControl, Dimensions
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -14,7 +17,7 @@ import { api } from '../../lib/api';
 import { useI18n } from '../../i18n';
 import { useTheme, Fonts, Spacing, Radius } from '../../constantes/Theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Feather } from '@expo/vector-icons';
+
 import SettingsModal from '../../componentes/SettingsModal';
 import Skeleton from '../../componentes/Skeleton';
 
@@ -27,7 +30,7 @@ export default function DashboardScreen() {
     const insets = useSafeAreaInsets();
     
     const [user, setUser] = useState(null);
-    const [stats, setStats] = useState({ streak: 0, sessions: 0 });
+    const [stats, setStats] = useState({});
     const [latestLog, setLatestLog] = useState(null);
     const [recentLogs, setRecentLogs] = useState([]);
     
@@ -38,70 +41,76 @@ export default function DashboardScreen() {
 
     const isDark = theme === 'dark';
 
-    useFocusEffect(useCallback(() => { loadUser(); }, []));
+    const copy = dailyCopy(locale);
+    const generation = useRef(0);
+    const [offline, setOffline] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const [feedback, setFeedback] = useState('');
+    const [point, setPoint] = useState(null);
 
-    const loadUser = async () => {
-        const stored = await AsyncStorage.getItem('aura_user');
-        if (!stored) { router.replace('/(autenticacao)/login'); return; }
-        const parsedUser = JSON.parse(stored);
-        setUser(parsedUser);
-        
-        // Cache read for instant display
+    const load = useCallback(async (refresh = false) => {
+        const version = ++generation.current;
+        setRefreshing(refresh);
         try {
-            const cachedStats = await AsyncStorage.getItem(`aura_cache_stats_${parsedUser.id}`);
-            const cachedLogs = await AsyncStorage.getItem(`aura_cache_logs_${parsedUser.id}`);
-            if (cachedStats) setStats(JSON.parse(cachedStats));
-            if (cachedLogs) {
-                const logs = JSON.parse(cachedLogs);
-                setRecentLogs(logs);
-                if (logs.length > 0) setLatestLog(logs[0]);
-                setLoading(false); // Stop loading skeleton once cache hits
+            const owner = JSON.parse(await AsyncStorage.getItem('aura_user'));
+            if (version !== generation.current) return;
+            if (!owner?.id) { router.replace('/(autenticacao)/login'); return; }
+            setUser(owner);
+            const key = 'aura_cache_home_' + owner.id;
+            const show = snapshot => {
+                setStats(snapshot.stats || {});
+                setRecentLogs(snapshot.logs || []);
+                setLatestLog(snapshot.logs?.find(log => log.mood_score != null) || null);
+                setPoint(null);
+            };
+            let cached = {};
+            try { cached = JSON.parse(await AsyncStorage.getItem(key)) || {}; } catch { /* Refresh below */ }
+            if (version !== generation.current) return;
+            if (!refresh) {
+                show(cached);
+                setLoading(!cached.stats && !cached.logs);
             }
-        } catch (e) {
-            console.error(e);
+            const [profile, logs, stats] = await Promise.all([api.getUser(owner.id), api.getLogs(owner.id), api.getStats(owner.id)]);
+            if (version !== generation.current) return;
+            if (profile.data) setUser({ ...owner, ...(profile.data.data || profile.data.user || profile.data), id:owner.id });
+            const snapshot = { ...cached };
+            if (Array.isArray(logs.data?.logs)) snapshot.logs = logs.data.logs.map(({ mood_score, timestamp, created_at, log_date, sleep_hours }) =>
+                ({ mood_score, timestamp, created_at, log_date, sleep_hours }));
+            if (Number.isFinite(stats.data?.sessions)) {
+                const { streak, sessions, latestLog } = stats.data;
+                snapshot.stats = { streak, sessions, sleep: latestLog?.sleep_hours };
+            }
+            show(snapshot);
+            setOffline(!Array.isArray(logs.data?.logs) || !Number.isFinite(stats.data?.sessions));
+            if (snapshot.logs || snapshot.stats) await AsyncStorage.setItem(key, JSON.stringify(snapshot));
+        } catch { if (version === generation.current) setOffline(true); }
+        finally {
+            if (version === generation.current) { setLoading(false); setRefreshing(false); }
         }
-
-        fetchData(parsedUser.id);
-    };
-
-    const fetchData = async (userId) => {
+    }, [router]);
+    useFocusEffect(useCallback(() => {
+        setFeedback('');
+        load();
+        return () => { generation.current++; };
+    }, [load]));
+    const onRefresh = () => load(true);
+    const saveMood = async score => {
+        if (saving || !user?.id) return;
+        setSaving(true);
+        setFeedback('');
+        const version = generation.current;
         try {
-            const [userRes, logsRes, historyRes] = await Promise.all([
-                api.getUser(userId),
-                api.getLogs(userId),
-                api.getStats(userId),
-            ]);
-            
-            if (userRes?.data) setUser(prev => ({ ...prev, ...(userRes.data.data || userRes.data.user || userRes.data) }));
-            
-            let streak = 0, sessions = 0;
-            if (logsRes?.data?.logs) {
-                setLatestLog(logsRes.data.logs.find(log => log.mood_score != null) || null);
-                setRecentLogs(logsRes.data.logs);
-
-                AsyncStorage.setItem(`aura_cache_logs_${userId}`, JSON.stringify(logsRes.data.logs));
-            }
-            if (historyRes?.data) { streak = historyRes.data.streak; sessions = historyRes.data.sessions; }
-            
-            setStats({ streak, sessions });
-            AsyncStorage.setItem(`aura_cache_stats_${userId}`, JSON.stringify({ streak, sessions }));
-            
-        } catch(e) {
-            console.error('Fetch error', e);
-        } finally {
-            setLoading(false);
-            setRefreshing(false);
-        }
-    };
-
-    const onRefresh = async () => {
-        setRefreshing(true);
-        const stored = await AsyncStorage.getItem('aura_user');
-        if (stored) fetchData(JSON.parse(stored).id);
+            const result = await api.logMood(user.id, score);
+            if (version !== generation.current) return;
+            if (result.error) throw Error();
+            setFeedback(copy.saved);
+            await load(true);
+        } catch { setFeedback(copy.error); }
+        finally { setSaving(false); }
     };
 
     const moodScore = latestLog?.mood_score;
-    const moodLabel = !moodScore ? '—' : moodScore > 7 ? t('dashboard.moodHigh') : moodScore > 4 ? t('dashboard.moodMid') : t('dashboard.moodLow');
+    const moodLabel = !moodScore ? copy.empty : moodScore > 7 ? t('dashboard.moodHigh') : moodScore > 4 ? t('dashboard.moodMid') : t('dashboard.moodLow');
 
     const dateLocaleMap = { pt: 'pt-PT', en: 'en-US', es: 'es-ES', fr: 'fr-FR', de: 'de-DE' };
     const dateStr = new Date().toLocaleDateString(dateLocaleMap[locale] || 'pt-PT', {
@@ -143,14 +152,15 @@ export default function DashboardScreen() {
             >
                 {/* Header Stage */}
                 <Animated.View entering={FadeInDown.delay(100).duration(600)} style={styles.header}>
-                    <View>
+                    <View style={{ flex:1 }}>
                         <Text style={[styles.dateText, { color: colors.textTertiary }]}>{dateStr}</Text>
                         <Text style={[styles.greeting, { color: colors.textPrimary }]}>
-                            {t('dashboard.greeting', { name: user?.name?.split(' ')[0] || 'User' })}
+                            {user?.name ? t('dashboard.greeting', { name: user.name.split(' ')[0] }) : 'AURA'}
                         </Text>
                     </View>
 
                     <TouchableOpacity
+                        accessibilityRole="button" accessibilityLabel={t('settings.title')}
                         style={[styles.avatarBtn, { borderColor: isDark ? 'rgba(255,255,255,0.3)' : 'rgba(16,185,129,0.35)' }]}
                         onPress={() => setSettingsVisible(true)}
                         activeOpacity={0.8}
@@ -164,46 +174,29 @@ export default function DashboardScreen() {
                     </TouchableOpacity>
                 </Animated.View>
 
-                {/* Mood card */}
-                <Animated.View entering={FadeInDown.delay(200).duration(600)}>
-                    <BlurView
-                        intensity={isDark ? 30 : 0}
-                        tint={isDark ? 'dark' : 'light'}
-                        style={[styles.moodCard, { backgroundColor: colors.card, borderColor: colors.border }]}
-                    >
-                        {loading ? (
-                            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}>
-                                <View style={{ flex: 1, gap: 12 }}>
-                                    <Skeleton width={100} height={14} />
-                                    <Skeleton width={160} height={32} />
-                                    <Skeleton width={80} height={26} borderRadius={20} />
-                                </View>
-                                <Skeleton width={80} height={80} borderRadius={40} />
-                            </View>
-                        ) : (
-                            <>
-                                <View style={styles.moodLeft}>
-                                    <Text style={[styles.moodLabel, { color: colors.textTertiary }]}>{t('dashboard.statusLabel')}</Text>
-                                    <Text style={[styles.moodTitle, { color: colors.textPrimary }]}>{moodLabel}</Text>
-                                    {latestLog?.sleep_hours ? (
-                                        <View style={[styles.pill, { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(16,185,129,0.1)', borderColor: colors.border }]}>
-                                            <Text style={[styles.pillText, { color: colors.textPrimary }]}>🌙 {t('dashboard.sleep', { hours: latestLog.sleep_hours })}</Text>
-                                        </View>
-                                    ) : null}
-                                </View>
-                                <View style={[styles.moodRing, { borderColor: colors.primary }]}>
-                                    <LinearGradient
-                                        colors={['rgba(16,185,129,0.3)', 'rgba(6,182,212,0.1)']}
-                                        style={StyleSheet.absoluteFillObject}
-                                    />
-                                    <Text style={[styles.moodScore, { color: colors.primary }]}>{moodScore ? moodScore * 10 : '--'}</Text>
-                                    <Text style={[styles.moodScoreUnit, { color: colors.textSecondary }]}>%</Text>
-                                </View>
-                            </>
-                        )}
-                    </BlurView>
+                <Animated.View entering={FadeInDown.duration(350)}>
+                    <Landscape night={new Date().getHours() >= 19 || new Date().getHours() < 6}>
+                        <Text style={{ color:'#d5eee9', fontSize:13 }}>{copy.latest}</Text>
+                        <Text style={{ color:'white', fontSize:25, fontWeight:'600', marginVertical:7, maxWidth:'62%' }}>
+                            {loading ? '…' : moodScore ? moodScore + '/10 · ' + moodLabel : copy.empty}
+                        </Text>
+                        <Text style={{ color:'white', marginBottom:32 }}>{copy.sleep} · {stats.sleep != null ? stats.sleep + ' h' : '—'}</Text>
+                        <Text style={{ color:'white', fontSize:18, fontWeight:'500' }}>{copy.check}</Text>
+                        <ChoiceRow inverse label={copy.mood} disabled={!user || saving || refreshing || loading}
+                            values={[1,3,5,8,10]} value={moodScore} onChange={saveMood} />
+                        {!!feedback && <Text accessibilityLiveRegion="polite" style={{ color:'white' }}>{feedback}</Text>}
+                    </Landscape>
                 </Animated.View>
-
+                {offline && <View style={{ marginBottom:16, gap:10 }}>
+                    <Text accessibilityRole="alert" style={{ color:colors.textSecondary }}>{copy.offline}</Text>
+                    <DailyAction icon="refresh-cw" onPress={onRefresh}>{copy.retry}</DailyAction>
+                </View>}
+                <View style={{ marginBottom:18 }}>
+                    <DailyAction icon={stats.sleep == null ? 'moon' : moodScore <= 4 ? 'wind' : 'bar-chart-2'}
+                        onPress={() => router.push('/(separadores)/' + (stats.sleep == null ? 'sleep' : moodScore <= 4 ? 'meditations' : 'reports'))}>
+                        {stats.sleep == null ? copy.log : moodScore <= 4 ? copy.pause : copy.progress}
+                    </DailyAction>
+                </View>
                 {/* Stats row */}
                 <Animated.View entering={FadeInDown.delay(300).duration(600)} style={styles.statsRow}>
                     <BlurView intensity={isDark ? 25 : 0} tint={isDark ? 'dark' : 'light'}
@@ -215,7 +208,7 @@ export default function DashboardScreen() {
                             </View>
                         ) : (
                             <>
-                                <Text style={[styles.statValue, { color: colors.textPrimary }]}>{stats.streak}</Text>
+                                <Text style={[styles.statValue, { color: colors.textPrimary }]}>{stats.streak ?? '—'}</Text>
                                 <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{t('dashboard.days')}</Text>
                                 <Text style={[styles.statSub, { color: colors.textTertiary }]}>{t('dashboard.streak')}</Text>
                             </>
@@ -230,7 +223,7 @@ export default function DashboardScreen() {
                             </View>
                         ) : (
                             <>
-                                <Text style={[styles.statValue, { color: colors.textPrimary }]}>{stats.sessions}</Text>
+                                <Text style={[styles.statValue, { color: colors.textPrimary }]}>{stats.sessions ?? '—'}</Text>
                                 <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{t('dashboard.sessions')}</Text>
                                 <Text style={[styles.statSub, { color: colors.textTertiary }]}>{t('dashboard.total')}</Text>
                             </>
@@ -242,9 +235,9 @@ export default function DashboardScreen() {
                 <Animated.View entering={FadeInDown.delay(400).duration(600)}>
                      {!loading && chartData.length > 1 && (
                         <View style={[styles.chartContainer, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                            <Text style={[styles.sectionTitle, { color: colors.textPrimary, marginBottom: 16 }]}>Progresso</Text>
+                            <Text style={[styles.sectionTitle, { color: colors.textPrimary, marginBottom: 16 }]}>{copy.mood} {point || ''}</Text>
                             <LineChart
-                                data={chartData}
+                                data={chartData.map(item => ({ ...item, onPress: () => setPoint(item.label + ' · ' + item.value / 10 + '/10') }))}
                                 width={width - Spacing.md * 2 - 50}
                                 height={140}
                                 thickness={3}

@@ -8,6 +8,7 @@ import AppShell from '@/componentes/AppShell';
 import Card from '@/componentes/Card';
 import Button from '@/componentes/Button';
 
+import { dailyCopy } from '@/lib/daily.mjs';
 import { useI18n } from '@/i18n';
 import { api } from '@/lib/api';
 import MeditationPlayer from '@/componentes/MeditationPlayer';
@@ -122,6 +123,20 @@ export default function MeditationsPage() {
     const [loading, setLoading] = useState(true);
     const [selectedItem, setSelectedItem] = useState(null);
     const [activeSession, setActiveSession] = useState(null);
+    const [favorites, setFavorites] = useState([]);
+    const [favoriteError, setFavoriteError] = useState(false);
+    const key = 'aura_favorites_' + user?.id;
+    useEffect(() => {
+        try {
+            const ids = JSON.parse(localStorage.getItem(key));
+            setFavorites(Array.isArray(ids) ? ids : []);
+        } catch { setFavorites([]); }
+    }, [key]);
+    function toggleFavorite(id) {
+        const next = favorites.includes(id) ? favorites.filter(value => value !== id) : [...favorites,id];
+        try { localStorage.setItem(key,JSON.stringify(next)); setFavorites(next); setFavoriteError(false); }
+        catch { setFavoriteError(true); }
+    }
     const [durationMinutes, setDurationMinutes] = useState(3);
 
     useEffect(() => {
@@ -210,7 +225,10 @@ export default function MeditationsPage() {
                     </Card>
                 </section>
 
-                {/* Library Sections */}
+                {favorites.length > 0 && <div style={{ display:'flex', gap:10, flexWrap:'wrap', marginBottom:24 }}>
+                    {Object.values({ ...content.meditations, ...content.sleep_methods }).filter(item => favorites.includes(item.practice_id))
+                        .map(item => <button key={item.practice_id} className={styles.libraryCard} onClick={() => openModal(item)}>★ {item.name}</button>)}
+                </div>}
                 <h2 className={dashboardStyles.sectionTitle}>{t('meditations.sessions')}</h2>
                 <div className={styles.libraryGrid}>
                     {Object.values(content?.meditations || {}).map((item, idx) => (
@@ -268,6 +286,11 @@ export default function MeditationsPage() {
                         </div>
 
                         <div className={styles.modalBody}>
+                            <button disabled={!user?.id} aria-pressed={favorites.includes(selectedItem.practice_id)}
+                                onClick={() => toggleFavorite(selectedItem.practice_id)} style={{ color:'var(--fg-foreground)', background:'var(--bg-pill)', border:0, padding:12, borderRadius:16, cursor:'pointer' }}>
+                                {favorites.includes(selectedItem.practice_id) ? '★' : '☆'} {dailyCopy(locale).favorite}
+                            </button>
+                            {favoriteError && <p role="alert">{dailyCopy(locale).error}</p>}
                             <p className={styles.modalDesc}>{selectedItem?.description || ''}</p>
                             <p className={styles.safetyNote}>{t('meditations.safety')}</p>
                             

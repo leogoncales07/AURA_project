@@ -19,7 +19,13 @@ Nesse caso, confirmar os endereços em `.env`. No telemóvel, `localhost` refere
 
 Consultar [instalação local](../documentacao/SETUP.md) e [pendências](../documentacao/PROJECT_STATUS.md).
 
-## APK Android para a PAP
+## APK Android 1.1.0 com ngrok
+
+A versão atual está em `entregas/apk/AURA-1.1.0.apk`. Consultar [instalação e arranque](../entregas/apk/INSTALAR_AURA.txt). O perfil `ngrok-apk` usa o domínio HTTPS fixo do projeto. Iniciar a API e o túnel para o login e a sincronização. O botão e o código QR da web usam `frontend/src/lib/android-download.json`.
+
+Para preparar uma futura compilação deste perfil, executar `node scripts/prepare-school-apk.mjs --ngrok` e seguir o procedimento de cópia limpa abaixo, selecionando `ngrok-apk` no EAS. Conferir o APK antes de alterar o download da web.
+
+## APK Android para a PAP em rede local
 
 O professor confirmou que não é necessário publicar nas lojas. O perfil `school-apk` gera uma aplicação Android independente do Expo Go, instalada diretamente por ficheiro APK. Login, dados e chat continuam a usar a API no computador; Supabase e Gemini precisam de internet.
 

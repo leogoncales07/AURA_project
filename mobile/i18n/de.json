@@ -32,6 +32,7 @@
         "feature3Desc": "Einfache Atem- und Achtsamkeitsroutinen für eine Pause im Alltag."
     },
     "login": {
+        "rateLimit": "Zu viele Anfragen. Bitte versuche es später erneut.",
         "subtitle": "Dein digitaler Zufluchtsort.",
         "emailPlaceholder": "E-Mail",
         "passwordPlaceholder": "Passwort",

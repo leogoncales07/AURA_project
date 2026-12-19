@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { NativeModules } from 'react-native';
 import Constants from 'expo-constants';
 import { serviceUrl } from './dev-server.mjs';
 
@@ -11,7 +12,7 @@ const _hostUri =
     Constants?.manifest?.debuggerHost ||    // Legacy
     '';
 
-const API_URL = serviceUrl(process.env.EXPO_PUBLIC_API_URL, _hostUri, 8000, __DEV__);
+export const API_URL = serviceUrl(process.env.EXPO_PUBLIC_API_URL, _hostUri, 8000, __DEV__, __DEV__ ? NativeModules.SourceCode?.scriptURL : '');
 
 
 let refreshPromise;
@@ -43,10 +44,12 @@ async function fetchApi(endpoint, options = {}) {
     try {
         const response = await fetch(API_URL + endpoint, {
             method, headers: { 'Content-Type': 'application/json', 'Bypass-Tunnel-Reminder': 'true',
-                ...(token ? { Authorization: 'Bearer ' + token } : {}), ...headers },
+                ...(API_URL.includes('.ngrok-free.dev') ? { 'ngrok-skip-browser-warning': 'true' } : {}),
+                ...(token && endpoint !== '/auth/login' ? { Authorization: 'Bearer ' + token } : {}), ...headers },
             signal: controller.signal, ...rest, ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
         });
-        const data = await response.json().catch(() => ({}));
+        const data = await response.json().catch(() => null);
+        const invalidResponse = data == null || typeof data !== 'object';
         const canRefresh = !skipRefresh && (!endpoint.startsWith('/auth/') || endpoint === '/auth/me');
         if (response.status === 401 && token && canRefresh) {
             if (await AsyncStorage.getItem('aura_token') !== token || await renewSession()) {
@@ -54,13 +57,22 @@ async function fetchApi(endpoint, options = {}) {
             }
             if (await AsyncStorage.getItem('aura_token') === token) return { error: 'Unable to renew session. Please try again.', status: 503 };
         }
-        if (!response.ok) return { error: data?.error?.message || data?.message || data?.detail || 'API Error', errorCode: data?.error?.code, status: response.status };
+        if (!response.ok || (invalidResponse && response.status !== 204)) {
+            const message = [data?.error?.message, data?.message, data?.detail, data?.error]
+                .find(value => typeof value === 'string' && value.trim());
+            return {
+                error: message || 'HTTP ' + response.status,
+                errorCode: data?.error?.code || (invalidResponse ? 'INVALID_RESPONSE' : undefined),
+                status: response.status,
+                retryAfter: Number(response.headers.get('retry-after')) || null,
+            };
+        }
         if ((endpoint === '/auth/login' || endpoint === '/auth/signup') && data.refresh_token) {
             await AsyncStorage.setItem('aura_refresh_token', data.refresh_token);
         }
         return { data, status: response.status };
     } catch (error) {
-        return { error: error.name === 'AbortError' ? 'Request timed out' : 'Network error or server down', status: 503 };
+        return { errorCode: 'NETWORK', error: error.name === 'AbortError' ? 'Request timed out' : 'Network error or server down', status: 503 };
     } finally { clearTimeout(timeout); }
 }
 
@@ -142,10 +154,10 @@ export const api = {
     deleteReflection: (id) => fetchApi(`/progress/reflections/${id}`, { method: 'DELETE' }),
 
     // Companion Chat
-    chat: (userId, message, conversationId = null, language = 'pt') =>
+    chat: (userId, message, conversationId = null, language = 'pt', share_summary = false) =>
         fetchApi('/companion/chat', {
             method: 'POST',
-            body: { user_id: userId, message, conversation_id: conversationId, language },
+            body: { user_id: userId, message, conversation_id: conversationId, language, share_summary },
         }),
     getConversations: (userId, limit = 50) =>
         fetchApi(`/companion/${userId}/conversations?limit=${limit}`),

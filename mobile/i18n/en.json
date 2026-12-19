@@ -33,6 +33,7 @@
         "feature3Desc": "Simple breathing and attention routines that create a pause in your day."
     },
     "login": {
+        "rateLimit": "Too many requests. Wait before trying again.",
         "subtitle": "Your digital sanctuary.",
         "emailPlaceholder": "Email",
         "passwordPlaceholder": "Password",

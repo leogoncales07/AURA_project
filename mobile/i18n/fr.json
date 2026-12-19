@@ -32,6 +32,7 @@
         "feature3Desc": "Des routines simples de respiration et d’attention pour créer une pause dans votre journée."
     },
     "login": {
+        "rateLimit": "Trop de requêtes. Patientez avant de réessayer.",
         "subtitle": "Votre refuge numérique.",
         "emailPlaceholder": "Email",
         "passwordPlaceholder": "Mot de passe",

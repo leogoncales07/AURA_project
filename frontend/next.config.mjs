@@ -1,5 +1,10 @@
+import { fileURLToPath } from 'node:url';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  outputFileTracingRoot: fileURLToPath(new URL('.', import.meta.url)).replace(/[\\/]$/, ''),
+  // Keep the running Turbopack server independent of the standalone build.
+  distDir: process.env.NODE_ENV === 'development' ? '.next-dev' : '.next',
   output: 'standalone',
   async redirects() {
     const antigos = {

@@ -1,3 +1,5 @@
+import { Feather } from '@expo/vector-icons';
+import { dailyCopy } from '../../../frontend/src/lib/daily.mjs';
 import { api } from '../../lib/api';
 import {
     View, Text, ScrollView, TouchableOpacity, StyleSheet,
@@ -38,6 +40,30 @@ export default function MeditationsScreen() {
     const [activeSession, setActiveSession] = useState(null);
     const [user, setUser] = useState(null);
     const [settingsVisible, setSettingsVisible] = useState(false);
+    const [favorites, setFavorites] = useState([]);
+    const [favoriteError, setFavoriteError] = useState(false);
+    const [busy, setBusy] = useState(true);
+    const practiceId = s => s.title === 'sleepPrep' ? 'military_method' : s.title === 'deepFocus' ? 'body_scan' : s.title;
+    useEffect(() => {
+        if (!user?.id) return;
+        let active = true;
+        AsyncStorage.getItem('aura_favorites_' + user.id).then(value => {
+            const ids = JSON.parse(value);
+            if (active && Array.isArray(ids)) setFavorites(ids);
+        }).catch(() => setFavoriteError(true)).finally(() => { if (active) setBusy(false); });
+        return () => { active = false; };
+    }, [user?.id]);
+    async function toggle(id) {
+        if (busy || !user?.id) return;
+        const next = favorites.includes(id) ? favorites.filter(item => item !== id) : [...favorites,id];
+        setBusy(true);
+        try {
+            await AsyncStorage.setItem('aura_favorites_' + user.id, JSON.stringify(next));
+            setFavorites(next);
+            setFavoriteError(false);
+        } catch { setFavoriteError(true); }
+        finally { setBusy(false); }
+    }
     const [durationMinutes, setDurationMinutes] = useState(3);
 
     useEffect(() => {
@@ -108,14 +134,15 @@ export default function MeditationsScreen() {
             {/* Sessions */}
             <Text style={[styles.sectionLabel, { color: colors.textTertiary }]}>{t('meditations.explore')}</Text>
 
-            {sessions.map((s) => (
+            {favoriteError && <Text accessibilityRole="alert" style={{ color:colors.textPrimary }}>{dailyCopy(locale).error}</Text>}
+            {[...sessions].sort((a,b) => Number(favorites.includes(practiceId(b))) - Number(favorites.includes(practiceId(a)))).map((s) => (
+                <View key={s.title} style={{ flexDirection:'row', alignItems:'center' }}>
                 <TouchableOpacity
-                    key={s.title}
-                    style={[styles.sessionCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+                    style={[styles.sessionCard, { flex:1 }, { backgroundColor: colors.card, borderColor: colors.border }]}
                     activeOpacity={0.8}
                     onPress={() => setActiveSession({
                         title: (s.titleText || t(`meditations.${s.title}`)),
-                        practice_id: s.title === 'sleepPrep' ? 'military_method' : s.title === 'deepFocus' ? 'body_scan' : s.title,
+                        practice_id: practiceId(s),
                         meta: (s.metaText || t(`meditations.${s.meta}`)),
                         durationMin: durationMinutes,
                         color: s.color,
@@ -134,6 +161,13 @@ export default function MeditationsScreen() {
                         <Text style={[styles.playBtnText, { color: colors.primary }]}>▶</Text>
                     </View>
                 </TouchableOpacity>
+                <TouchableOpacity disabled={busy} accessibilityRole="button"
+                    accessibilityLabel={dailyCopy(locale).favorite + ' · ' + (s.titleText || t('meditations.' + s.title))}
+                    accessibilityState={{ selected:favorites.includes(practiceId(s)) }}
+                    style={{ padding:12 }} onPress={() => toggle(practiceId(s))}>
+                    <Feather name="star" size={23} color={favorites.includes(practiceId(s)) ? colors.primary : colors.textTertiary} />
+                </TouchableOpacity>
+                </View>
             ))}
 
             {/* Breathing exercise */}

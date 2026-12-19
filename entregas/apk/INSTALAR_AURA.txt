@@ -1,38 +1,26 @@
-AURA — APK escolar Android
+AURA 1.1.0 · Android 7.0 ou superior · 19/12/2026
 
-Ficheiro: AURA-escolar-00e2dff3.apk
-Versão: 1.0.0
-Android mínimo: 7.0 (API 24)
-Compilação Expo: 00e2dff3-0ada-4a81-8a8f-b3d139f98c64
-Data: 03/12/2026
+Ficheiro AURA-1.1.0.apk · cerca de 127 MB
+https://expo.dev/artifacts/eas/C0BGz6TOroiBZir7bl2lC1CfsSOehLjzIhLr0gd5uV4.apk
 
-Instalação:
-1. Copiar o APK para o telemóvel Android e abrir o ficheiro.
-2. Se o Android pedir, permitir a instalação pela aplicação usada para abrir este APK.
-3. Abrir a AURA. Não é necessário Expo Go nem conta Expo no telemóvel.
+Instalação e atualização
+1. Abrir o ficheiro APK no Android. Se já tiver a AURA instalada, escolher Atualizar.
+2. Confirmar que a aplicação apresentada é a AURA. Esta versão dispensa Expo Go.
+3. Abrir a aplicação com ligação à internet e iniciar sessão.
 
-Ligação:
-- Ligar o computador e os telemóveis à mesma rede Wi-Fi, com internet.
-- No computador, iniciar START_APK_SERVER.bat, caso os servidores ainda não estejam ligados.
-- Este APK usa a API em http://192.168.68.51:8000 e a web em http://192.168.68.51:3000.
-- Confirmar no browser do telemóvel que http://192.168.68.51:8000/health responde antes de testar o login.
-- Se o IP do computador mudar, é necessário preparar e compilar outro APK.
+Servidor para a apresentação
+1. No computador, abrir START_APP.bat para iniciar a web e a API. Se já estiverem a funcionar, manter os processos atuais.
+2. Num terminal separado, manter o túnel ativo com o comando
+   ngrok http 8000 --url https://uncle-yoga-abdominal.ngrok-free.dev
+3. Confirmar no telemóvel que https://uncle-yoga-abdominal.ngrok-free.dev/health devolve o estado ok da aura-api.
+4. Usar Wi-Fi ou dados móveis. O telemóvel e o computador podem estar em redes diferentes.
+5. Depois da apresentação, fechar o túnel e parar os servidores.
 
-Verificado no ficheiro:
-- Pacote Android com código JavaScript incorporado, sem depender do Metro.
-- Três áudios aprovados incluídos e conferidos por SHA-256.
-- Permissão de notificações e acesso HTTP ao servidor local.
-- Aplicação release, sem modo de depuração.
+Verificação do ficheiro
+Pacote com.aura.mentalhealth · código de versão 2 · perfil ngrok-apk
+Compilação Expo 0ca0d933-7b30-4055-995c-e54790143283
+SHA-256 bea06dfbc2e6e5f218f32d98ae8acc88d8009a70f77bd92cd2243ca7b7fd0a52
+O certificado incorporado coincide com o da versão 1.0.0 distribuída anteriormente.
+Falta ensaiar num Android físico a instalação, o login, o som e as notificações.
 
-Ensaio ainda necessário num Android físico:
-- Login e registos de humor/sono.
-- Inquéritos, reflexões, relatórios e sincronização com a web.
-- Áudio com o ecrã bloqueado e botão de teste dos lembretes.
-- Chat: depende da configuração e disponibilidade do Gemini no backend.
-
-A recuperação de palavra-passe ainda aponta para a página no computador (127.0.0.1).
-Para abrir esse link no telemóvel, é necessário configurar o URL web acessível e o
-redirecionamento correspondente no Supabase, além de validar a página nesse ambiente.
-
-SHA-256 do APK:
-5d146f2e2f7092497f63173bf21aaf01ab471e7d30953ce2a3b6b3bd444aef5f
+Os ficheiros AURA-escolar-00e2dff3.apk e AURA-escolar-1da4ee54.apk são versões antigas.

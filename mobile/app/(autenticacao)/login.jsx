@@ -1,5 +1,5 @@
 import LegalNotice from '../../componentes/LegalNotice';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
     View, Text, TextInput, TouchableOpacity, StyleSheet,
     KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator, Dimensions, Alert
@@ -8,11 +8,31 @@ import { useRouter, Link } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
-import { api } from '../../lib/api';
+import { api, API_URL } from '../../lib/api';
 import { useI18n } from '../../i18n';
 import { useTheme, Fonts, Spacing, Radius } from '../../constantes/Theme';
 
 const { width, height } = Dimensions.get('window');
+
+function ExpoConnection({ color }) {
+    const [status, setStatus] = useState('…');
+    useEffect(() => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 6000);
+        let active = true;
+        fetch(API_URL + '/health', { signal: controller.signal })
+            .then(async response => {
+                const body = await response.json().catch(() => null);
+                if (active) setStatus(response.ok && body?.service === 'aura-api' ? 'OK' : 'HTTP ' + response.status);
+            })
+            .catch(() => { if (active) setStatus('×'); })
+            .finally(() => clearTimeout(timer));
+        return () => { active = false; clearTimeout(timer); controller.abort(); };
+    }, []);
+    return <Text style={{ color, fontSize: 12, marginTop: 10, textAlign: 'center' }}>
+        Expo · API {status}{'\n'}{API_URL}
+    </Text>;
+}
 
 export default function LoginScreen() {
     const { t } = useI18n();
@@ -27,13 +47,24 @@ export default function LoginScreen() {
     const isDark = theme === 'dark';
 
     const handleLogin = async () => {
-        if (!email || !password) return;
+        if (loading || !email.trim() || !password) return;
         setError('');
         setLoading(true);
         try {
-            const { data, error: apiError } = await api.login(email, password);
+            const { data, error: apiError, errorCode, status, retryAfter } = await api.login(email.trim(), password);
             if (apiError) {
-                setError(apiError === 'Invalid login credentials' ? t('login.invalidCredentials') : apiError);
+                const target = __DEV__ ? ' · ' + API_URL : '';
+                if (status === 429) {
+                    setError(t('login.rateLimit') + (retryAfter ? ' (' + Math.ceil(retryAfter / 60) + ' min)' : ''));
+                } else if (errorCode === 'NETWORK') {
+                    setError(t('login.networkError') + target);
+                } else if (errorCode === 'INVALID_RESPONSE' || apiError === 'HTTP ' + status) {
+                    setError(t('login.serverError') + ' (HTTP ' + status + ')' + target);
+                } else if (apiError === 'Invalid login credentials') {
+                    setError(t('login.invalidCredentials'));
+                } else {
+                    setError(__DEV__ ? apiError + ' (HTTP ' + status + ')' + target : apiError);
+                }
                 setLoading(false);
                 return;
             }
@@ -131,6 +162,7 @@ export default function LoginScreen() {
                             </View>
                             <Text style={[styles.logoTitle, { color: colors.textPrimary }]}>AURA</Text>
                             <Text style={[styles.logoSubtitle, { color: colors.textSecondary }]}>{t('login.subtitle')}</Text>
+                            {__DEV__ && <ExpoConnection color={colors.textSecondary} />}
                         </View>
 
                         {/* Form */}
@@ -147,6 +179,7 @@ export default function LoginScreen() {
                                 onChangeText={setEmail}
                                 autoCapitalize="none"
                                 keyboardType="email-address"
+                                autoCorrect={false}
                                 autoComplete="email"
                             />
                             <TextInput

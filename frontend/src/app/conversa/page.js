@@ -1,4 +1,5 @@
 'use client';
+import { dailyCopy } from '@/lib/daily.mjs';
 import { Send, Plus, MessageSquare, Trash2 } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import styles from './page.module.css';
@@ -7,12 +8,13 @@ import { useRouter } from 'next/navigation';
 import { useI18n } from '@/i18n';
 import { api } from '@/lib/api';
 
-const QUICK_REPLIES = [
-  "how can i improve my sleep?",
-  "i'm feeling overwhelmed",
-  "daily breathwork session",
-  "check my progress"
-];
+const prompts = {
+    pt: ['Como posso melhorar o meu sono?', 'Hoje sinto muita pressão.', 'Quero fazer uma pausa.'],
+    en: ['How can I improve my sleep?', 'I feel overwhelmed.', 'I need a break.'],
+    es: ['¿Cómo puedo dormir mejor?', 'Siento mucha presión.', 'Quiero hacer una pausa.'],
+    fr: ['Comment mieux dormir ?', 'Je ressens beaucoup de pression.', 'Je voudrais une pause.'],
+    de: ['Wie kann ich besser schlafen?', 'Ich fühle mich überfordert.', 'Ich brauche eine Pause.'],
+};
 
 export default function ChatPage() {
     const { t, locale } = useI18n();
@@ -22,6 +24,8 @@ export default function ChatPage() {
     const [currentThreadId, setCurrentThreadId] = useState(null);
     const [messages, setMessages] = useState([]);
     
+    const [share, setShare] = useState(false);
+    useEffect(() => { setShare(false); }, [currentThreadId]);
     const [input, setInput] = useState('');
     const [sending, setSending] = useState(false);
     const [userId, setUserId] = useState(null);
@@ -113,10 +117,11 @@ export default function ChatPage() {
         const userMsg = { id: Date.now(), role: 'user', content: text, timestamp };
         setMessages((prev) => [...prev, userMsg]);
         setInput('');
+        setShare(false);
         setSending(true);
 
         try {
-            const { data, error } = await api.chat(userId, text, currentThreadId, locale);
+            const { data, error } = await api.chat(userId, text, currentThreadId, locale, share);
 
             if (data && data.response) {
                 // If this is a brand new thread, refresh the list and lock its ID
@@ -257,13 +262,17 @@ export default function ChatPage() {
 
                     <div className={styles.inputArea}>
                         <div className={styles.quickReplies}>
-                          {QUICK_REPLIES.map((reply, i) => (
+                          {(prompts[locale] || prompts.pt).map((reply, i) => (
                             <button key={i} className={styles.replyChip} onClick={() => handleSend(reply)}>
                               {reply}
                             </button>
                           ))}
                         </div>
 
+                        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, marginBlock: 10 }}>
+                            <input type="checkbox" checked={share} disabled={sending} onChange={event => setShare(event.target.checked)} />
+                            {dailyCopy(locale).share}
+                        </label>
                         <div className={styles.inputContainer}>
                             <textarea
                                 ref={textareaRef}
