@@ -6,7 +6,7 @@ import {
 } from 'react-native';
 import { useState, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { LinearGradient } from 'expo-linear-gradient';
+
 import { useI18n } from '../../i18n';
 import { useTheme, Fonts, Spacing, Radius } from '../../constantes/Theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,7 +14,7 @@ import MeditationPlayerModal from '../../componentes/MeditationPlayerModal';
 import SettingsModal from '../../componentes/SettingsModal';
 import { progressCopy } from '../../lib/progress-utils.mjs';
 
-const SESSION_COLORS = { accentBlue: '#4FC3F7', accentPink: '#FF6B9D', accentMint: '#30D158' };
+const SESSION_COLORS = { accentBlue:'#497977', accentPink:'#A46E46', accentMint:'#396C58' };
 
 const PRACTICE_AUDIO = {
     box_breathing: require('../../recursos/audio/balance-gentle-rain-loop.wav'),
@@ -26,8 +26,8 @@ const PRACTICE_AUDIO = {
 };
 
 const SESSIONS = [
-    { emoji: '🌬️', title: 'sleepPrep', meta: 'sleepPrepMeta', color: SESSION_COLORS.accentBlue, audioUrl: PRACTICE_AUDIO.military_method },
-    { emoji: '🎯', title: 'deepFocus', meta: 'deepFocusMeta', color: SESSION_COLORS.accentPink, audioUrl: PRACTICE_AUDIO.body_scan },
+    { title: 'sleepPrep', meta: 'sleepPrepMeta', color: SESSION_COLORS.accentBlue, audioUrl: PRACTICE_AUDIO.military_method },
+    { title: 'deepFocus', meta: 'deepFocusMeta', color: SESSION_COLORS.accentPink, audioUrl: PRACTICE_AUDIO.body_scan },
 ];
 
 export default function MeditationsScreen() {
@@ -64,6 +64,12 @@ export default function MeditationsScreen() {
         } catch { setFavoriteError(true); }
         finally { setBusy(false); }
     }
+    const [sound, setSound] = useState('original');
+    function startPractice(session) {
+        const choices = { original:session.audioUrl, rain:PRACTICE_AUDIO.box_breathing,
+            water:PRACTICE_AUDIO.body_scan, wind:PRACTICE_AUDIO.military_method, silence:null };
+        setActiveSession({ ...session, audioUrl:choices[sound] });
+    }
     const [durationMinutes, setDurationMinutes] = useState(3);
 
     useEffect(() => {
@@ -71,7 +77,7 @@ export default function MeditationsScreen() {
             const library = result.data?.content || result.data;
             if (!library) return;
             const rows = Object.entries({ ...library.meditations, ...library.sleep_methods });
-            if (rows.length) setSessions(rows.map(([id, entry]) => ({ title: id, titleText: entry.name, metaText: entry.description, color: SESSION_COLORS.accentMint, emoji: '♫', durationMin: 5, audioUrl: PRACTICE_AUDIO[id] || null })));
+            if (rows.length) setSessions(rows.map(([id, entry]) => ({ title: id, titleText: entry.name, metaText: entry.description, color: SESSION_COLORS.accentMint, durationMin: 5, audioUrl: PRACTICE_AUDIO[id] || null })));
         });
         AsyncStorage.getItem('aura_user').then((stored) => {
             if (stored) setUser(JSON.parse(stored));
@@ -90,17 +96,23 @@ export default function MeditationsScreen() {
                     onPress={() => setSettingsVisible(true)}
                     activeOpacity={0.8}
                 >
-                    <LinearGradient
-                        colors={[colors.primary, colors.secondary || colors.primary]}
-                        style={StyleSheet.absoluteFillObject}
-                        start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-                    />
-                    <Text style={styles.avatarText}>{user?.name?.[0] || 'U'}</Text>
+                    <Feather name="settings" size={19} color={colors.textPrimary}/>
                 </TouchableOpacity>
             </View>
             <Text style={[styles.sectionLabel, { color: colors.textTertiary }]}>{copy.duration}</Text>
             <View style={{ flexDirection: 'row', gap: 10, marginBottom: 20 }}>
-                {[1, 3, 5, 10].map(minutes => <TouchableOpacity key={minutes} accessibilityRole="button" accessibilityState={{ selected: minutes === durationMinutes }} onPress={() => setDurationMinutes(minutes)} style={{ padding: 13, flex: 1, alignItems: 'center', borderRadius: 12, backgroundColor: minutes === durationMinutes ? colors.primaryDim : colors.inputBg }}><Text style={{ color: minutes === durationMinutes ? colors.primary : colors.textSecondary }}>{minutes} min</Text></TouchableOpacity>)}
+                {[1, 3, 5, 10].map(minutes => <TouchableOpacity key={minutes} accessibilityRole="button" accessibilityState={{ selected: minutes === durationMinutes }} onPress={() => setDurationMinutes(minutes)} style={{ paddingVertical: 13, flex: 1, alignItems: 'center', borderRadius: 12, backgroundColor: minutes === durationMinutes ? colors.primaryDim : colors.inputBg }}><Text style={{ color: minutes === durationMinutes ? colors.primary : colors.textSecondary }}>{minutes} min</Text></TouchableOpacity>)}
+            </View>
+            <Text style={[styles.sectionLabel,{color:colors.textTertiary}]}>{t('journal.sound')}</Text>
+            <View style={{ flexDirection:'row', flexWrap:'wrap', gap:7, marginBottom:18 }}>
+                {['original','rain','water','wind','silence'].map((id,i) => <TouchableOpacity key={id}
+                    accessibilityRole="button" accessibilityState={{ selected:sound === id }} onPress={() => setSound(id)}
+                    style={{ flexDirection:'row', gap:7, alignItems:'center', paddingHorizontal:12, minHeight:44,
+                        backgroundColor:sound === id ? colors.primaryDim : colors.card, borderRadius:10, borderWidth:1,
+                        borderColor:sound === id ? colors.primary : colors.border }}>
+                    <Feather name={['music','cloud-rain','droplet','wind','volume-x'][i]} size={15} color={colors.textPrimary}/>
+                    <Text style={{ color:colors.textPrimary }}>{t('journal.' + id)}</Text>
+                </TouchableOpacity>)}
             </View>
             <Text style={[styles.safetyNote, { color: colors.textSecondary, backgroundColor: colors.inputBg, borderColor: colors.border }]}>
                 {t('meditations.safety')}
@@ -109,26 +121,25 @@ export default function MeditationsScreen() {
             {/* Featured card */}
             <View style={[styles.featuredCard, { backgroundColor: SESSION_COLORS.accentMint + '15', borderColor: SESSION_COLORS.accentMint + '30' }]}>
                 <View style={styles.featuredContent}>
-                    <Text style={[styles.featuredLabel, { color: SESSION_COLORS.accentMint }]}>{t('meditations.recommended')}</Text>
+                    <Text style={[styles.featuredLabel, { color: colors.primary }]}>{t('meditations.recommended')}</Text>
                     <Text style={[styles.featuredTitle, { color: colors.textPrimary }]}>{t('meditations.featuredTitle')}</Text>
                     <Text style={[styles.featuredDesc, { color: colors.textSecondary }]}>{t('meditations.featuredDesc')}</Text>
                     <TouchableOpacity
                         style={[styles.startBtn, { backgroundColor: SESSION_COLORS.accentMint }]}
                         activeOpacity={0.8}
-                        onPress={() => setActiveSession({
+                        onPress={() => startPractice({
                             title: t('meditations.featuredTitle'),
                             practice_id: 'box_breathing',
                             meta: t('meditations.featuredDesc'),
                             durationMin: durationMinutes,
                             color: SESSION_COLORS.accentMint,
-                            emoji: '🌬️',
                             audioUrl: PRACTICE_AUDIO.box_breathing
                         })}
                     >
-                        <Text style={styles.startBtnText}>▶ {t('meditations.start')}</Text>
+                        <Text style={styles.startBtnText}>{t('meditations.start')}</Text>
                     </TouchableOpacity>
                 </View>
-                <Text style={styles.featuredEmoji}>🌬️</Text>
+                <Feather name="wind" size={39} color={colors.primary}/>
             </View>
 
             {/* Sessions */}
@@ -140,25 +151,24 @@ export default function MeditationsScreen() {
                 <TouchableOpacity
                     style={[styles.sessionCard, { flex:1 }, { backgroundColor: colors.card, borderColor: colors.border }]}
                     activeOpacity={0.8}
-                    onPress={() => setActiveSession({
+                    onPress={() => startPractice({
                         title: (s.titleText || t(`meditations.${s.title}`)),
                         practice_id: practiceId(s),
-                        meta: (s.metaText || t(`meditations.${s.meta}`)),
+                        meta: (s.metaText || durationMinutes + ' min'),
                         durationMin: durationMinutes,
                         color: s.color,
-                        emoji: s.emoji,
                         audioUrl: s.audioUrl
                     })}
                 >
                     <View style={[styles.sessionIcon, { backgroundColor: s.color + '20' }]}>
-                        <Text style={styles.sessionEmoji}>{s.emoji}</Text>
+                        <Feather name={practiceId(s).includes('breathing') ? 'wind' : ['military_method','stimulus_control'].includes(practiceId(s)) ? 'moon' : 'headphones'} size={22} color={colors.primary}/>
                     </View>
                     <View style={styles.sessionText}>
                         <Text style={[styles.sessionTitle, { color: colors.textPrimary }]}>{(s.titleText || t(`meditations.${s.title}`))}</Text>
-                        <Text style={[styles.sessionMeta, { color: colors.textSecondary }]}>{(s.metaText || t(`meditations.${s.meta}`))}</Text>
+                        <Text style={[styles.sessionMeta, { color: colors.textSecondary }]}>{(s.metaText || durationMinutes + ' min')}</Text>
                     </View>
                     <View style={[styles.playBtn, { backgroundColor: colors.primaryDim }]}>
-                        <Text style={[styles.playBtnText, { color: colors.primary }]}>▶</Text>
+                        <Feather name="play" size={16} color={colors.primary}/>
                     </View>
                 </TouchableOpacity>
                 <TouchableOpacity disabled={busy} accessibilityRole="button"
@@ -172,7 +182,7 @@ export default function MeditationsScreen() {
 
             {/* Breathing exercise */}
             <Text style={[styles.sectionLabel, { marginTop: Spacing.lg, color: colors.textTertiary }]}>{copy.practice}</Text>
-            <TouchableOpacity accessibilityRole="button" onPress={() => setActiveSession({ practice_id: '478_breathing', title: '4–7–8', meta: copy.practice, durationMin: durationMinutes, color: colors.primary, audioUrl: PRACTICE_AUDIO['478_breathing'] })} style={[styles.sessionCard, { backgroundColor: colors.card, borderColor: colors.border }]}><Text style={{ color: colors.primary, fontSize: 18 }}>4–7–8</Text><Text style={{ color: colors.textSecondary }}>{copy.practice}</Text></TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" onPress={() => startPractice({ practice_id: '478_breathing', title: '4 · 7 · 8', meta: copy.practice, durationMin: durationMinutes, color: colors.primary, audioUrl: PRACTICE_AUDIO['478_breathing'] })} style={[styles.sessionCard, { backgroundColor: colors.card, borderColor: colors.border }]}><Text style={{ color: colors.primary, fontSize: 18 }}>4 · 7 · 8</Text><Text style={{ color: colors.textSecondary }}>{copy.practice}</Text></TouchableOpacity>
 
             {activeSession && <MeditationPlayerModal
                 visible={!!activeSession}
@@ -188,7 +198,7 @@ export default function MeditationsScreen() {
 const styles = StyleSheet.create({
     container: { flex: 1 },
     content: { padding: Spacing.md, paddingBottom: 32 },
-    pageTitle: { ...Fonts.heavy, fontSize: 28, marginBottom: Spacing.lg },
+    pageTitle: { ...Fonts.serif, fontSize: 33, marginBottom: Spacing.lg },
     headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: Spacing.lg },
     avatarBtn: { width: 40, height: 40, borderRadius: 20, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
     avatarText: { fontWeight: '700', color: '#fff', fontSize: 16 },

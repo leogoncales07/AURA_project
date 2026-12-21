@@ -5,13 +5,13 @@
   --font-outfit: 'Segoe UI', Arial, sans-serif;
 
   /* System Foundations: Light Mode */
-  --bg-background: #ffffff;
-  --bg-sidebar: rgba(245, 245, 247, 0.88);
+  --bg-background: #F7F6EF;
+  --bg-sidebar: #efefe6;
   --bg-card: rgba(255, 255, 255, 0.95);
   --bg-pill: rgba(0, 0, 0, 0.08);
-  --bg-scrolled: rgba(255, 255, 255, 0.9);
+  --bg-scrolled: rgba(247,246,239,.96);
 
-  --fg-foreground: #1d1d1f;
+  --fg-foreground: #1C302B;
   --fg-muted: rgba(0, 0, 0, 0.65);
   --fg-placeholder: rgba(0, 0, 0, 0.55);
   --fg-ghost: rgba(0, 0, 0, 0.35);
@@ -26,9 +26,9 @@
   --shadow-aura: 0 0 40px rgba(16, 185, 129, 0.08);
 
   /* Brand Foundations */
-  --brand-primary: #10b981;
-  --brand-secondary: #06b6d4;
-  --brand-gradient: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
+  --brand-primary: #246049;
+  --brand-secondary: #487967;
+  --brand-gradient: #194d40;
 
   /* Radii */
   --radius-sm: 8px;
@@ -72,12 +72,14 @@
 }
 
 [data-theme="dark"] {
-  /* System Foundations: Dark Mode */
-  --bg-background: #020617;
-  --bg-sidebar: rgba(15, 23, 42, 0.85);
-  --bg-card: rgba(30, 41, 59, 0.72);
+  --brand-primary: #97D5B6;
+  --brand-secondary: #add2bf;
+  --aura-aurora-1: var(--brand-primary);
+  --bg-background: #10201D;
+  --bg-sidebar: #142925;
+  --bg-card: #1c332f;
   --bg-pill: rgba(255, 255, 255, 0.08);
-  --bg-scrolled: rgba(2, 6, 23, 0.95);
+  --bg-scrolled: rgba(16,32,29,.96);
 
   --fg-foreground: #f8fafc;
   --fg-muted: rgba(248, 250, 252, 0.92);

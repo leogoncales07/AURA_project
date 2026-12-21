@@ -1,4 +1,5 @@
 'use client';
+import { durationLabel } from '@/lib/duration.mjs';
 import { Wind } from 'lucide-react';
 import { dailyCopy } from '@/lib/daily.mjs';
 
@@ -65,7 +66,7 @@ export default function SleepPage() {
   const { displayData, weeklyData, sleepScore } = referenceDate
     ? sleepSummary(sleepLogs, timeframe, referenceDate, dateLocale)
     : { displayData: null, weeklyData: [], sleepScore: null };
-  const displayTime = displayData ? displayData.hours + ' h' : '—';
+  const displayTime = displayData ? durationLabel(displayData.hours) : '·';
   const subText = displayData ? (displayData.isAvg ? copy.avg : copy.sleep) : copy.empty;
   const detail = weeklyData.find(row => row.date === selected);
   const max = Math.max(10, ...weeklyData.map(row => row.duration || 0));
@@ -107,7 +108,7 @@ export default function SleepPage() {
               <h2>{displayTime}</h2>
               <p>{subText}</p>
               {displayData?.bedTime && (
-                <p style={{ color: '#5B8AF0', fontWeight: 'bold' }}>{displayData.bedTime} – {displayData.wakeTime}</p>
+                <p style={{ color: '#5B8AF0', fontWeight: 'bold' }}>{displayData.bedTime} · {displayData.wakeTime}</p>
               )}
               
               <button className={styles.logButton} onClick={() => setLogModalVisible(true)} style={{ margin: '16px auto 0' }}>
@@ -153,7 +154,7 @@ export default function SleepPage() {
         <a href="/meditacoes" style={{ color:'var(--fg-foreground)' }}>{copy.pause} →</a>
         <section>
           <h3 className={styles.sectionTitle}>{copy.week}</h3>
-          {detail && <p role="status">{detail.date} · {detail.duration ? detail.duration + ' h' : copy.empty} · {copy.quality} {detail.quality ?? '—'}</p>}
+          {detail && <p role="status">{detail.date} · {detail.duration ? durationLabel(detail.duration) : copy.empty} · {copy.quality} {detail.quality ?? '—'}</p>}
           <div className={styles.chartContainer}>
             <div className={styles.chartGrid}>
               {weeklyData.map((data, i) => (
@@ -161,7 +162,7 @@ export default function SleepPage() {
                   aria-label={data.date + ' · ' + (data.duration ?? '—')} aria-pressed={selected === data.date}
                   style={{ border:0, background:'transparent', cursor:'pointer' }}>
                   <div className={styles.chartTooltip}>
-                    {data.duration == null ? '—' : data.duration + 'h'}
+                    {data.duration == null ? '·' : durationLabel(data.duration)}
                   </div>
                   <div 
                     className={styles.chartBar} 
@@ -214,7 +215,7 @@ export default function SleepPage() {
             <label className={styles.inputGroup}>{copy.quality}
               <select value={quality} disabled={savingLog} onChange={event => setQuality(event.target.value)}>
                 <option value="">{copy.optional}</option>
-                {[20,40,60,80,100].map(score => <option key={score} value={score}>{score / 10}/10</option>)}
+                {[10,20,30,40,50,60,70,80,90,100].map(score => <option key={score} value={score}>{score / 10}/10</option>)}
               </select>
             </label>
             {calculateSleepHours(bedTimeInput, wakeTimeInput) !== null && (

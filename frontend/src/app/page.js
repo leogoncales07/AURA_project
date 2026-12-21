@@ -1,6 +1,8 @@
 'use client';
 import { ArrowRight, ClipboardCheck, Download, MessageCircleHeart, Wind } from 'lucide-react';
 
+import Branch from '@/componentes/Branch';
+import download from '@/lib/android-download.json';
 import Link from "next/link";
 import AuraLogo from "@/componentes/AuraLogo";
 import styles from "./page.module.css";
@@ -51,7 +53,7 @@ export default function LandingPage() {
       {/* Hero Section */}
       <section className={styles.hero}>
         <div className={`${styles.heroContent} fade-up-stagger`}>
-          <div className={styles.badge}>{t('app.tagline')}</div>
+          <div className={styles.sprig}><Branch size={78} /></div>
           <h1 className={styles.title}>
             {t('landing.heroTitle')}
           </h1>
@@ -62,6 +64,7 @@ export default function LandingPage() {
             <Link href="/entrar" className={styles.ctaButton}>
               {t('landing.cta')} <ArrowRight size={18} style={{ marginLeft: '12px' }} />
             </Link>
+            <a className={styles.android} href="#instalar-app"><Download size={17} /> Android {download.version}</a>
           </div>
         </div>
       </section>

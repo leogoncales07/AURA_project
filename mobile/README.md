@@ -19,9 +19,9 @@ Nesse caso, confirmar os endereços em `.env`. No telemóvel, `localhost` refere
 
 Consultar [instalação local](../documentacao/SETUP.md) e [pendências](../documentacao/PROJECT_STATUS.md).
 
-## APK Android 1.1.0 com ngrok
+## APK Android 1.2.0 com ngrok
 
-A versão atual está em `entregas/apk/AURA-1.1.0.apk`. Consultar [instalação e arranque](../entregas/apk/INSTALAR_AURA.txt). O perfil `ngrok-apk` usa o domínio HTTPS fixo do projeto. Iniciar a API e o túnel para o login e a sincronização. O botão e o código QR da web usam `frontend/src/lib/android-download.json`.
+A versão atual está em `entregas/apk/AURA-1.2.0.apk`. Consultar [instalação e arranque](../entregas/apk/INSTALAR_AURA.txt). O perfil `ngrok-apk` usa o domínio HTTPS fixo do projeto. Iniciar a API e o túnel para o login e a sincronização. O botão e o código QR da web usam `frontend/src/lib/android-download.json`.
 
 Para preparar uma futura compilação deste perfil, executar `node scripts/prepare-school-apk.mjs --ngrok` e seguir o procedimento de cópia limpa abaixo, selecionando `ngrok-apk` no EAS. Conferir o APK antes de alterar o download da web.
 

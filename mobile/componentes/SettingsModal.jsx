@@ -302,8 +302,8 @@ export default function SettingsModal({ visible, onClose }) {
         try {
             const res = await api.requestDataExport();
             if (res.error) throw new Error(res.error);
-            await Share.share({ title: 'AURA — dados pessoais', message: JSON.stringify(res.data.data, null, 2) });
-        } catch (e) {
+            await Share.share({ title: 'AURA · dados pessoais', message: JSON.stringify(res.data.data, null, 2) });
+        } catch {
             Alert.alert('Erro', 'Não foi possível exportar os dados no momento.');
         }
     };
@@ -549,6 +549,14 @@ export default function SettingsModal({ visible, onClose }) {
             </View>
 
             <SettingCard colors={colors}>
+                <View style={{ flexDirection:'row', gap:6, padding:10 }}>
+                    {['08:00','13:00','19:00','21:00'].map(time => <TouchableOpacity key={time} accessibilityRole="button"
+                        accessibilityState={{ selected: reminderTime === time }} disabled={scheduling}
+                        onPress={() => setReminderTime(time)} style={{ flex:1,paddingVertical:13,alignItems:'center',borderRadius:8,
+                            backgroundColor:reminderTime === time ? colors.primaryDim : colors.inputBg }}>
+                        <Text style={{ color:colors.textPrimary }}>{time}</Text>
+                    </TouchableOpacity>)}
+                </View>
                 <SettingRow label={daily.reminder} colors={colors} right={<Switch disabled={scheduling} value={reminderEnabled} onValueChange={saveReminder} />} />
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                     <TextInput accessibilityLabel={daily.reminder} editable={!scheduling} value={reminderTime} onChangeText={setReminderTime} maxLength={5} placeholder="21:00" style={{ color: colors.textPrimary, flex: 1, padding: 12 }} />

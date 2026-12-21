@@ -86,6 +86,23 @@ async function call(path, body, token = 'alice', method = body ? 'POST' : 'GET')
   return { status: response.status, body: await response.json() };
 }
 
+test('all five questionnaires are listed and open with the full question set in each app language', async () => {
+  const counts = { 'PHQ-9': 9, 'GAD-7': 7, 'WHO-5': 5, 'PSS-10': 10, 'ASRS-6': 6 };
+  for (const language of ['pt', 'en', 'es', 'fr', 'de']) {
+    const list = await call('/questionnaires?lang=' + language);
+    assert.equal(list.status, 200);
+    const rows = list.body.questionnaires;
+    assert.deepEqual(rows.map(row => row.id).sort(), Object.keys(counts).sort());
+    for (const row of rows) {
+      assert.ok(row.name?.trim());
+      const form = await call('/questionnaires/' + row.id + '?lang=' + language);
+      assert.equal(form.status, 200);
+      assert.equal(form.body.name, row.name);
+      assert.equal(form.body.questions.length, counts[row.id]);
+    }
+  }
+});
+
 test('mobile password login returns the user and session tokens with mocked Auth', async () => {
   const result = await call('/auth/login', { email: 'mobile@example.test', password: 'synthetic-only' }, null);
   assert.equal(result.status, 200);

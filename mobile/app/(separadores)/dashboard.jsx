@@ -5,27 +5,22 @@ import { Landscape, ChoiceRow, DailyAction } from '../../componentes/Daily';
 import { useFocusEffect } from '@react-navigation/native';
 import {
     View, Text, ScrollView, TouchableOpacity,
-    StyleSheet, RefreshControl, Dimensions
+    StyleSheet, RefreshControl
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { BlurView } from 'expo-blur';
-import { LinearGradient } from 'expo-linear-gradient';
-import Animated, { FadeInDown } from 'react-native-reanimated';
-import { LineChart } from 'react-native-gifted-charts';
+import { moodWeek, durationLabel } from '../../lib/journal.mjs';
 import { api } from '../../lib/api';
 import { useI18n } from '../../i18n';
-import { useTheme, Fonts, Spacing, Radius } from '../../constantes/Theme';
+import { useTheme, Fonts } from '../../constantes/Theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import SettingsModal from '../../componentes/SettingsModal';
-import Skeleton from '../../componentes/Skeleton';
 
-const { width, height } = Dimensions.get('window');
 
 export default function DashboardScreen() {
     const { t, locale } = useI18n();
-    const { theme, colors } = useTheme();
+    const { colors } = useTheme();
     const router = useRouter();
     const insets = useSafeAreaInsets();
     
@@ -39,7 +34,7 @@ export default function DashboardScreen() {
     const [refreshing, setRefreshing] = useState(false);
     const [settingsVisible, setSettingsVisible] = useState(false);
 
-    const isDark = theme === 'dark';
+
 
     const copy = dailyCopy(locale);
     const generation = useRef(0);
@@ -109,291 +104,108 @@ export default function DashboardScreen() {
         finally { setSaving(false); }
     };
 
-    const moodScore = latestLog?.mood_score;
-    const moodLabel = !moodScore ? copy.empty : moodScore > 7 ? t('dashboard.moodHigh') : moodScore > 4 ? t('dashboard.moodMid') : t('dashboard.moodLow');
-
-    const dateLocaleMap = { pt: 'pt-PT', en: 'en-US', es: 'es-ES', fr: 'fr-FR', de: 'de-DE' };
-    const dateStr = new Date().toLocaleDateString(dateLocaleMap[locale] || 'pt-PT', {
-        weekday: 'long', day: 'numeric', month: 'short',
-    });
-
-    // Chart Data mapping (last 7 logs, in chronological order)
-    const chartData = [...recentLogs].filter(log => log.mood_score != null).slice(0, 7).reverse().map(log => {
-        const d = new Date(log.timestamp || log.created_at || log.log_date);
-        const dayLabel = d.toLocaleDateString(dateLocaleMap[locale] || 'pt-PT', { weekday: 'short' });
-        return {
-            value: log.mood_score * 10,
-            label: dayLabel,
-            dataPointText: String(log.mood_score * 10),
-        };
-    });
-
-    return (
-        <View style={[styles.container, { backgroundColor: colors.bg }]}>
-            {/* Ambient blobs — dark mode only */}
-            {isDark && (
-                <>
-                    <LinearGradient
-                        colors={['rgba(16,185,129,0.18)', 'transparent']}
-                        style={[styles.auraBlob, { top: -height * 0.05, right: -width * 0.2 }]}
-                        start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-                    />
-                    <LinearGradient
-                        colors={['rgba(6,182,212,0.14)', 'transparent']}
-                        style={[styles.auraBlob, { bottom: height * 0.2, left: -width * 0.3 }]}
-                        start={{ x: 0.5, y: 0.5 }} end={{ x: 0.5, y: 0 }}
-                    />
-                </>
-            )}
-
-            <ScrollView
-                contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.md }]}
-                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
-            >
-                {/* Header Stage */}
-                <Animated.View entering={FadeInDown.delay(100).duration(600)} style={styles.header}>
-                    <View style={{ flex:1 }}>
-                        <Text style={[styles.dateText, { color: colors.textTertiary }]}>{dateStr}</Text>
-                        <Text style={[styles.greeting, { color: colors.textPrimary }]}>
-                            {user?.name ? t('dashboard.greeting', { name: user.name.split(' ')[0] }) : 'AURA'}
-                        </Text>
-                    </View>
-
-                    <TouchableOpacity
-                        accessibilityRole="button" accessibilityLabel={t('settings.title')}
-                        style={[styles.avatarBtn, { borderColor: isDark ? 'rgba(255,255,255,0.3)' : 'rgba(16,185,129,0.35)' }]}
-                        onPress={() => setSettingsVisible(true)}
-                        activeOpacity={0.8}
-                    >
-                        <LinearGradient
-                            colors={[colors.primary, colors.secondary]}
-                            style={StyleSheet.absoluteFillObject}
-                            start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-                        />
-                        <Text style={styles.avatarText}>{user?.name?.[0] || 'U'}</Text>
-                    </TouchableOpacity>
-                </Animated.View>
-
-                <Animated.View entering={FadeInDown.duration(350)}>
-                    <Landscape night={new Date().getHours() >= 19 || new Date().getHours() < 6}>
-                        <Text style={{ color:'#d5eee9', fontSize:13 }}>{copy.latest}</Text>
-                        <Text style={{ color:'white', fontSize:25, fontWeight:'600', marginVertical:7, maxWidth:'62%' }}>
-                            {loading ? '…' : moodScore ? moodScore + '/10 · ' + moodLabel : copy.empty}
-                        </Text>
-                        <Text style={{ color:'white', marginBottom:32 }}>{copy.sleep} · {stats.sleep != null ? stats.sleep + ' h' : '—'}</Text>
-                        <Text style={{ color:'white', fontSize:18, fontWeight:'500' }}>{copy.check}</Text>
-                        <ChoiceRow inverse label={copy.mood} disabled={!user || saving || refreshing || loading}
-                            values={[1,3,5,8,10]} value={moodScore} onChange={saveMood} />
-                        {!!feedback && <Text accessibilityLiveRegion="polite" style={{ color:'white' }}>{feedback}</Text>}
-                    </Landscape>
-                </Animated.View>
-                {offline && <View style={{ marginBottom:16, gap:10 }}>
-                    <Text accessibilityRole="alert" style={{ color:colors.textSecondary }}>{copy.offline}</Text>
-                    <DailyAction icon="refresh-cw" onPress={onRefresh}>{copy.retry}</DailyAction>
-                </View>}
-                <View style={{ marginBottom:18 }}>
-                    <DailyAction icon={stats.sleep == null ? 'moon' : moodScore <= 4 ? 'wind' : 'bar-chart-2'}
-                        onPress={() => router.push('/(separadores)/' + (stats.sleep == null ? 'sleep' : moodScore <= 4 ? 'meditations' : 'reports'))}>
-                        {stats.sleep == null ? copy.log : moodScore <= 4 ? copy.pause : copy.progress}
-                    </DailyAction>
+    const week = moodWeek(recentLogs);
+    const today = week[6];
+    const selected = week.find(day => day.key === point);
+    const dateLocale = locale === 'pt' ? 'pt-PT' : locale;
+    const dateText = today.date.toLocaleDateString(dateLocale, { weekday:'long', day:'numeric', month:'long' });
+    const text = { color:colors.textPrimary };
+    const muted = { color:colors.textSecondary, fontSize:14 };
+    const actions = [
+        ['meditations','wind',copy.pause],
+        ['reports','bar-chart-2',copy.progress],
+        ['assessment','clipboard',t('dashboard.weeklyAssessment')],
+    ];
+    return <View style={{ flex:1, backgroundColor:colors.bg }}>
+        <ScrollView contentContainerStyle={{ paddingHorizontal:19, paddingTop:insets.top + 16, paddingBottom:32 }}
+            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}>
+            <View style={[styles.row,{ marginBottom:22 }]}>
+                <View style={{ flex:1 }}>
+                    <Text style={[muted,{ marginBottom:5 }]}>{dateText}</Text>
+                    <Text accessibilityRole="header" style={[styles.title,text]}>
+                        {user?.name ? t('dashboard.greeting', { name:user.name.split(' ')[0] }) : 'AURA'}
+                    </Text>
                 </View>
-                {/* Stats row */}
-                <Animated.View entering={FadeInDown.delay(300).duration(600)} style={styles.statsRow}>
-                    <BlurView intensity={isDark ? 25 : 0} tint={isDark ? 'dark' : 'light'}
-                        style={[styles.statCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                        {loading ? (
-                            <View style={{ alignItems: 'center', gap: 6 }}>
-                                <Skeleton width={60} height={36} />
-                                <Skeleton width={80} height={14} />
-                            </View>
-                        ) : (
-                            <>
-                                <Text style={[styles.statValue, { color: colors.textPrimary }]}>{stats.streak ?? '—'}</Text>
-                                <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{t('dashboard.days')}</Text>
-                                <Text style={[styles.statSub, { color: colors.textTertiary }]}>{t('dashboard.streak')}</Text>
-                            </>
-                        )}
-                    </BlurView>
-                    <BlurView intensity={isDark ? 25 : 0} tint={isDark ? 'dark' : 'light'}
-                        style={[styles.statCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                        {loading ? (
-                            <View style={{ alignItems: 'center', gap: 6 }}>
-                                <Skeleton width={60} height={36} />
-                                <Skeleton width={80} height={14} />
-                            </View>
-                        ) : (
-                            <>
-                                <Text style={[styles.statValue, { color: colors.textPrimary }]}>{stats.sessions ?? '—'}</Text>
-                                <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{t('dashboard.sessions')}</Text>
-                                <Text style={[styles.statSub, { color: colors.textTertiary }]}>{t('dashboard.total')}</Text>
-                            </>
-                        )}
-                    </BlurView>
-                </Animated.View>
-
-                {/* Interactive Chart */}
-                <Animated.View entering={FadeInDown.delay(400).duration(600)}>
-                     {!loading && chartData.length > 1 && (
-                        <View style={[styles.chartContainer, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                            <Text style={[styles.sectionTitle, { color: colors.textPrimary, marginBottom: 16 }]}>{copy.mood} {point || ''}</Text>
-                            <LineChart
-                                data={chartData.map(item => ({ ...item, onPress: () => setPoint(item.label + ' · ' + item.value / 10 + '/10') }))}
-                                width={width - Spacing.md * 2 - 50}
-                                height={140}
-                                thickness={3}
-                                color={colors.primary}
-                                hideRules
-                                yAxisThickness={0}
-                                xAxisThickness={0}
-                                hideYAxisText
-                                maxValue={100}
-                                noOfSections={4}
-                                customDataPoint={() => <View style={[styles.dataPoint, { borderColor: colors.primary }]} />}
-                                textShiftY={-12}
-                                textColor={colors.textSecondary}
-                                textFontSize={10}
-                                areaChart
-                                startFillColor={colors.primary}
-                                endFillColor={colors.primary}
-                                startOpacity={0.3}
-                                endOpacity={0.0}
-                                initialSpacing={10}
-                                spacing={(width - Spacing.md * 2 - 60) / Math.max(1, chartData.length - 1)}
-                                xAxisLabelTextStyle={{ color: colors.textTertiary, fontSize: 10, marginTop: 4 }}
-                            />
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('settings.title')}
+                    onPress={() => setSettingsVisible(true)} style={[styles.avatar,{ backgroundColor:colors.primaryDim }]}>
+                    <Feather name="settings" size={20} color={colors.textPrimary} />
+                </TouchableOpacity>
+            </View>
+            <Landscape>
+                <Text style={{ color:'#C7DCD1', fontSize:14 }}>{t('journal.today')}</Text>
+                <Text style={[styles.title,{ color:'#FFFDF5', fontSize:27, maxWidth:'75%', marginTop:5, marginBottom:14 }]}>
+                    {t('journal.check')}
+                </Text>
+                {[[1,2,3,4,5],[6,7,8,9,10]].map(values =>
+                    <View key={values[0]} style={{ marginVertical:-6 }}>
+                        <ChoiceRow inverse label={copy.mood} disabled={!user || saving || refreshing || loading}
+                            values={values} value={today.value} onChange={saveMood} />
+                    </View>)}
+                <View style={[styles.row,{ marginTop:9 }]}>
+                    <Text style={styles.scale}>1 · {t('journal.low')}</Text>
+                    <Text style={styles.scale}>10 · {t('journal.high')}</Text>
+                </View>
+                {!!feedback && <Text accessibilityLiveRegion="polite" style={{ color:'white', marginTop:10 }}>{feedback}</Text>}
+            </Landscape>
+            {offline && <View style={{ gap:12, marginBottom:14 }}>
+                <Text accessibilityRole="alert" style={muted}>{copy.offline}</Text>
+                <DailyAction icon="refresh-cw" onPress={onRefresh}>{copy.retry}</DailyAction>
+            </View>}
+            <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/(separadores)/sleep')}
+                style={[styles.row,{ paddingVertical:16, borderBottomWidth:1, borderColor:colors.divider }]}>
+                <Feather name="moon" size={20} color={colors.primary} />
+                <View style={{ flex:1, gap:3 }}>
+                    <Text style={[text,{fontSize:17,fontWeight:'600'}]}>{copy.sleep}</Text>
+                    <Text style={muted}>{stats.sleep ? copy.latest : copy.log}</Text>
+                </View>
+                <Text style={[text,{ fontSize:18,fontWeight:'500' }]}>{durationLabel(stats.sleep)}</Text>
+                <Feather name="chevron-right" size={18} color={colors.textSecondary}/>
+            </TouchableOpacity>
+            <View style={{ paddingVertical:20 }}>
+                <View style={styles.row}>
+                    <Text style={[styles.title,text,{ fontSize:24 }]}>{copy.mood}</Text>
+                    <Text style={muted}>{copy.week}</Text>
+                </View>
+                <View style={{ flexDirection:'row', marginTop:14 }}>
+                    {week.map(day => <TouchableOpacity key={day.key} accessibilityRole="button"
+                        accessibilityLabel={day.date.toLocaleDateString(dateLocale) + ', ' + (day.value ?? copy.empty)}
+                        accessibilityState={{ selected:day.key === point }} onPress={() => setPoint(day.key === point ? null : day.key)}
+                        style={{ flex:1, alignItems:'center', gap:7 }}>
+                        <Text style={{ color:colors.textPrimary, fontSize:13 }}>{day.value ?? '·'}</Text>
+                        <View style={{ height:67, width:22, borderRadius:5, backgroundColor:colors.inputBg, justifyContent:'flex-end' }}>
+                            <View style={{ height:(day.value || 0) * 10 + '%', borderRadius:5,
+                                backgroundColor:day.key === point || (!point && day === today) ? colors.primary : '#88A99A' }}/>
                         </View>
-                    )}
-                </Animated.View>
-
-                {/* Actions */}
-                <Animated.View entering={FadeInDown.delay(500).duration(600)}>
-                    <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('dashboard.recommendations')}</Text>
-                    
-                    <TouchableOpacity onPress={() => router.push('/(separadores)/assessment')} activeOpacity={0.7}>
-                        <BlurView intensity={isDark ? 25 : 0} tint={isDark ? 'dark' : 'light'}
-                            style={[styles.actionCard, { backgroundColor: colors.card, borderColor: isDark ? 'rgba(255,255,255,0.08)' : colors.border }]}>
-                            {loading ? <Skeleton width={48} height={48} borderRadius={12} /> : (
-                                <View style={[styles.actionIcon, { backgroundColor: colors.primaryDim }]}>
-                                    <Feather name="clipboard" size={24} color={colors.primary} />
-                                </View>
-                            )}
-                            <View style={styles.actionText}>
-                                {loading ? (
-                                    <View style={{ gap: 6 }}>
-                                        <Skeleton width={140} height={16} />
-                                        <Skeleton width={200} height={14} />
-                                    </View>
-                                ) : (
-                                    <>
-                                        <Text style={[styles.actionTitle, { color: colors.textPrimary }]}>{t('dashboard.weeklyAssessment')}</Text>
-                                        <Text style={[styles.actionDesc, { color: colors.textSecondary }]}>{t('dashboard.weeklyAssessmentDesc')}</Text>
-                                    </>
-                                )}
-                            </View>
-                            {!loading && <Text style={[styles.actionArrow, { color: colors.textTertiary }]}>›</Text>}
-                        </BlurView>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity onPress={() => router.push('/(separadores)/meditations')} activeOpacity={0.7}>
-                        <BlurView intensity={isDark ? 25 : 0} tint={isDark ? 'dark' : 'light'}
-                            style={[styles.actionCard, { backgroundColor: colors.card, borderColor: isDark ? 'rgba(255,255,255,0.08)' : colors.border }]}>
-                             {loading ? <Skeleton width={48} height={48} borderRadius={12} /> : (
-                                <View style={[styles.actionIcon, { backgroundColor: 'rgba(48,209,88,0.15)' }]}>
-                                    <Feather name="feather" size={24} color="#30D158" />
-                                </View>
-                            )}
-                            <View style={styles.actionText}>
-                                {loading ? (
-                                    <View style={{ gap: 6 }}>
-                                        <Skeleton width={140} height={16} />
-                                        <Skeleton width={200} height={14} />
-                                    </View>
-                                ) : (
-                                    <>
-                                        <Text style={[styles.actionTitle, { color: colors.textPrimary }]}>{t('dashboard.breathingPause')}</Text>
-                                        <Text style={[styles.actionDesc, { color: colors.textSecondary }]}>{t('dashboard.breathingPauseDesc')}</Text>
-                                    </>
-                                )}
-                            </View>
-                             {!loading && <Text style={[styles.actionArrow, { color: colors.textTertiary }]}>›</Text>}
-                        </BlurView>
-                    </TouchableOpacity>
-                </Animated.View>
-
-            </ScrollView>
-
-            <SettingsModal visible={settingsVisible} onClose={() => setSettingsVisible(false)} />
-        </View>
-    );
+                        <Text style={{ color:colors.textSecondary, fontSize:12 }}>{day.date.toLocaleDateString(dateLocale,{weekday:'short'}).replace('.','')}</Text>
+                    </TouchableOpacity>)}
+                </View>
+                <Text accessibilityLiveRegion="polite" style={[muted,{ marginTop:16 }]}>
+                    {selected ? selected.date.toLocaleDateString(dateLocale) + ' · ' + (selected.value ? selected.value + '/10' : copy.empty)
+                        : loading ? '…' : latestLog ? copy.latest + ' · ' + latestLog.mood_score + '/10' : copy.empty}
+                </Text>
+            </View>
+            <View style={[styles.row,{ backgroundColor:colors.primaryDim, padding:16, borderRadius:12, marginBottom:12 }]}>
+                {[[t('dashboard.streak'),stats.streak,t('dashboard.days')],[t('dashboard.sessions'),stats.sessions,'']].map(([label,value,unit]) =>
+                    <View key={label} style={{ flex:1, gap:5 }}>
+                        <Text style={muted}>{label}</Text>
+                        <Text style={[text,{fontSize:18,fontWeight:'600'}]}>{value == null ? '…' : value + ' ' + unit}</Text>
+                    </View>)}
+            </View>
+            {actions.map(([screen,icon,label]) => <TouchableOpacity key={screen} accessibilityRole="button"
+                onPress={() => router.push('/(separadores)/' + screen)}
+                style={[styles.row,{ paddingVertical:17, borderBottomWidth:1, borderColor:colors.divider }]}>
+                <Feather name={icon} size={19} color={colors.primary}/>
+                <Text style={[text,{ flex:1,fontSize:16 }]}>{label}</Text>
+                <Feather name="chevron-right" size={18} color={colors.textSecondary}/>
+            </TouchableOpacity>)}
+        </ScrollView>
+        <SettingsModal visible={settingsVisible} onClose={() => setSettingsVisible(false)} />
+    </View>;
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1 },
-    center: { alignItems: 'center', justifyContent: 'center' },
-    content: { padding: Spacing.md, paddingBottom: 32 },
-    auraBlob: {
-        position: 'absolute',
-        width: width * 1.5, height: width * 1.5,
-        borderRadius: 9999,
-        opacity: 0.10,
-        transform: [{ scale: 1.2 }],
-    },
-    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: Spacing.xl },
-    dateText: { ...Fonts.medium, fontSize: 13, textTransform: 'uppercase', letterSpacing: 1.5 },
-    greeting: { ...Fonts.serif, fontWeight: '500', fontSize: 32, marginTop: 4, letterSpacing: -0.5 },
-    avatarBtn: {
-        width: 46, height: 46, borderRadius: 23,
-        overflow: 'hidden', alignItems: 'center', justifyContent: 'center',
-        borderWidth: 1,
-    },
-    avatarText: { ...Fonts.bold, color: '#fff', fontSize: 18, zIndex: 10 },
-    
-    moodCard: {
-        borderRadius: Radius.xl, padding: Spacing.xl,
-        flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-        marginBottom: Spacing.lg, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden',
-    },
-    moodLeft: { flex: 1 },
-    moodLabel: { ...Fonts.medium, fontSize: 11, letterSpacing: 1.5, textTransform: 'uppercase', marginBottom: 6 },
-    moodTitle: { ...Fonts.serif, fontWeight: '500', fontSize: 26, marginBottom: 12 },
-    pill: { borderRadius: Radius.full, paddingHorizontal: 12, paddingVertical: 6, alignSelf: 'flex-start', borderWidth: 1 },
-    pillText: { ...Fonts.medium, fontSize: 13 },
-    moodRing: {
-        width: 80, height: 80, borderRadius: 40,
-        borderWidth: 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
-    },
-    moodScore: { ...Fonts.heavy, fontSize: 24 },
-    moodScoreUnit: { ...Fonts.medium, fontSize: 12 },
-
-    statsRow: { flexDirection: 'row', gap: Spacing.md, marginBottom: Spacing.xl },
-    statCard: {
-        flex: 1, borderRadius: Radius.lg, padding: Spacing.lg,
-        alignItems: 'center', borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden',
-    },
-    statValue: { ...Fonts.heavy, fontSize: 32 },
-    statLabel: { ...Fonts.medium, fontSize: 12, marginTop: 4 },
-    statSub: { ...Fonts.regular, fontSize: 11, marginTop: 2 },
-    
-    chartContainer: {
-        borderRadius: Radius.xl, padding: Spacing.lg,
-        marginBottom: Spacing.xl, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden',
-        alignItems: 'center',
-    },
-    dataPoint: {
-        width: 10, height: 10, borderRadius: 5,
-        backgroundColor: '#fff', borderWidth: 2,
-    },
-
-    sectionTitle: { ...Fonts.bold, fontSize: 18, marginBottom: Spacing.md, alignSelf: 'flex-start' },
-    actionCard: {
-        borderRadius: Radius.lg, padding: Spacing.md,
-        flexDirection: 'row', alignItems: 'center',
-        marginBottom: Spacing.sm, borderWidth: StyleSheet.hairlineWidth, gap: Spacing.md, overflow: 'hidden',
-    },
-    actionIcon: { width: 48, height: 48, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center' },
-    actionIconText: { fontSize: 24 },
-    actionText: { flex: 1 },
-    actionTitle: { ...Fonts.semibold, fontSize: 16 },
-    actionDesc: { ...Fonts.regular, fontSize: 13, marginTop: 4 },
-    actionArrow: { ...Fonts.bold, fontSize: 24 },
+    row:{ flexDirection:'row', alignItems:'center', justifyContent:'space-between', gap:12 },
+    title:{ ...Fonts.serif, fontSize:33, letterSpacing:-0.6 },
+    avatar:{ width:46,height:46,borderRadius:23,alignItems:'center',justifyContent:'center' },
+    scale:{ color:'#E1EDDF', fontSize:13 },
 });

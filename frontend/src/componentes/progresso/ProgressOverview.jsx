@@ -22,11 +22,19 @@ export default function ProgressOverview({ entries, copy, locale, today, onOpen,
   const maxScore = { 'WHO-5': 100, 'PHQ-9': 27, 'GAD-7': 21, 'PSS-10': 40, PSS: 40 }[questionnaire] || 100;
   const weekStart = new Date(today + 'T12:00:00'); weekStart.setDate(weekStart.getDate() - (weekStart.getDay() + 6) % 7);
   return <div className={styles.stack}>
-    <section className={styles.card}>
-      <h3>{daily.previous}</h3>
-      {windows.map(({days,current,previous}) => <p key={days} style={{ marginTop:12 }}>
-        {days === 7 ? daily.week : daily.month} · <strong>{previous} → {current}</strong> ({current > previous ? '+' : ''}{current - previous})
-      </p>)}
+    <section className={styles.cardPad}>
+      <h2>{daily.previous}</h2>
+      <dl className={styles.comparison}>
+        {windows.map(({ days, current, previous }) => (
+          <div key={days}>
+            <dt>{days === 7 ? daily.week : daily.month}</dt>
+            <dd>
+              <span>{previous} → <strong>{current}</strong></span>
+              <span className={styles.delta}>({current > previous ? '+' : ''}{current - previous})</span>
+            </dd>
+          </div>
+        ))}
+      </dl>
     </section>
     <div className={styles.overviewGrid}>
       <section className={`${styles.card} ${styles.weekCard}`}><p className={styles.eyebrow}>{copy.week}</p><div className={styles.largeValue}>{week.avgMood == null ? '—' : `${week.avgMood}%`}</div>

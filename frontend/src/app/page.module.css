@@ -95,7 +95,7 @@
 
 .hero {
   width: 100%;
-  padding: 180px 40px 100px;
+  padding: 140px 40px 90px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -105,41 +105,19 @@
   position: relative;
 }
 
-.hero::before {
-  content: '';
-  position: absolute;
-  top: 30%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 600px;
-  height: 400px;
-  background: radial-gradient(ellipse, rgba(16, 185, 129, 0.06) 0%, transparent 70%);
-  pointer-events: none;
-  z-index: -1;
-}
+.sprig { display: flex; justify-content: center; margin-bottom: 20px; }
+.android { display: inline-flex; gap: 8px; align-items: center; padding: 14px; color: var(--brand-primary); font-weight: 600; }
+.android:hover { text-decoration: underline; }
 
 .heroContent {
   max-width: 800px;
 }
 
-.badge {
-  display: inline-block;
-  padding: 6px 16px;
-  background: rgba(16, 185, 129, 0.08);
-  color: var(--aura-aurora-1);
-  border: 1px solid rgba(16, 185, 129, 0.15);
-  border-radius: var(--radius-full);
-  font-size: var(--text-2xs);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  margin-bottom: 32px;
-  backdrop-filter: blur(4px);
-}
+
 
 .title {
   font-family: var(--font-fraunces), serif;
-  font-size: var(--text-display);
+  font-size: clamp(2.6rem, 5vw, 4.6rem);
   line-height: 1.08;
   font-weight: 400;
   margin-bottom: 32px;
@@ -191,13 +169,13 @@
   background: var(--aura-gradient-primary);
   color: white;
   text-decoration: none;
-  box-shadow: 0 4px 24px rgba(16, 185, 129, 0.25), 0 0 0 1px rgba(16, 185, 129, 0.1);
+  box-shadow: var(--shadow-sm);
   transition: transform 250ms var(--ease-spring), box-shadow 250ms ease;
 }
 
 .ctaButton:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 32px rgba(16, 185, 129, 0.4), 0 0 0 1px rgba(16, 185, 129, 0.15);
+  box-shadow: var(--shadow-sm);
   color: white;
 }
 

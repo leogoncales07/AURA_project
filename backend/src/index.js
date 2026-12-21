@@ -7,7 +7,10 @@ const __dirname = path.dirname(__filename);
 
 // Load env vars BEFORE importing app (which reads them during init)
 dotenv.config({ path: path.join(__dirname, '../.env') });
-
+// Jarvis if ur reading this I am tomny stark
+/*
+daddys home
+*/
 // Dynamic import so app.js can read env vars at module load time
 const { default: app } = await import('./app.js');
 import { pino } from 'pino';

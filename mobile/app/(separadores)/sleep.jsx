@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { durationLabel, formatClockInput } from '../../lib/journal.mjs';
 import { api } from '../../lib/api';
 import { useI18n } from '../../i18n';
 import { useTheme } from '../../constantes/Theme';
@@ -23,6 +24,7 @@ export default function SleepTab() {
     const [logs, setLogs] = useState([]);
     const [settings, setSettings] = useState(false);
     const [period, setPeriod] = useState('Day');
+    const [expanded, setExpanded] = useState(false);
     const [selected, setSelected] = useState(null);
     const [open, setOpen] = useState(false);
     const [bed, setBed] = useState('23:30');
@@ -94,7 +96,7 @@ export default function SleepTab() {
         <ScrollView contentContainerStyle={{ padding:18, paddingTop:insets.top + 12, paddingBottom:40 }}
             refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}>
             <View style={[row, { marginBottom:18 }]}>
-                <Text accessibilityRole="header" style={[text, { fontSize:32, fontWeight:'600' }]}>{copy.sleep}</Text>
+                <Text accessibilityRole="header" style={[text, { fontSize:33, fontFamily:'serif' }]}>{copy.sleep}</Text>
                 <TouchableOpacity accessibilityLabel={t('settings.title')} accessibilityRole="button" onPress={() => setSettings(true)} style={{ padding:12 }}>
                     <Feather name="settings" size={21} color={colors.textPrimary} />
                 </TouchableOpacity>
@@ -113,10 +115,10 @@ export default function SleepTab() {
             <Landscape night>
                 <Text style={{ color:'#d5eee9' }}>{displayData?.isAvg ? copy.avg : copy.sleep}</Text>
                 <Text style={{ color:'white', fontSize:displayData ? 42 : 22, marginVertical:15 }}>
-                    {displayData ? displayData.hours + ' h' : loading ? '…' : copy.empty}
+                    {displayData ? durationLabel(displayData.hours) : loading ? '…' : copy.empty}
                 </Text>
-                {displayData?.bedTime && <Text style={{ color:'white', marginBottom:18 }}>{displayData.bedTime} – {displayData.wakeTime || '—'}</Text>}
-                <Text style={{ color:'#d5eee9', marginTop:14 }}>{copy.quality} · {sleepScore == null ? '—' : sleepScore + '/100'}</Text>
+                {displayData?.bedTime && <Text style={{ color:'white', marginBottom:18 }}>{displayData.bedTime} → {displayData.wakeTime}</Text>}
+                <Text style={{ color:'#d5eee9', marginTop:14 }}>{copy.quality} · {sleepScore == null ? copy.empty : sleepScore / 10 + '/10'}</Text>
             </Landscape>
             <DailyAction disabled={loading || !owner} icon="plus" onPress={() => { setOpen(true); setFailed(false); }}>{copy.log}</DailyAction>
             <View style={card}>
@@ -125,15 +127,32 @@ export default function SleepTab() {
                     {weeklyData.map(day => <TouchableOpacity key={day.date} accessibilityRole="button"
                         accessibilityState={{ selected:day.date === selected }} onPress={() => setSelected(day.date)}
                         style={{ flex:1, alignItems:'center', gap:8 }}>
-                        <Text style={[muted, { fontSize:11 }]}>{day.duration ?? '—'}</Text>
+                        <Text style={[muted, { fontSize:11 }]}>{day.duration ?? '·'}</Text>
                         <View style={{ height:105, width:'70%', borderRadius:12, overflow:'hidden', justifyContent:'flex-end', backgroundColor:colors.inputBg }}>
-                            <View style={{ height:(day.duration || 0) / max * 100 + '%', backgroundColor:day.date === selected ? colors.primary : '#679edd' }} />
+                            <View style={{ height:(day.duration || 0) / max * 100 + '%', backgroundColor:day.date === selected ? colors.primary : '#88A99A' }} />
                         </View>
                         <Text style={[muted, { fontSize:11 }]}>{day.day}</Text>
                     </TouchableOpacity>)}
                 </View>
-                {detail && <Text accessibilityLiveRegion="polite" style={muted}>{detail.date} · {detail.duration ? detail.duration + ' h' : copy.empty} · {copy.quality} {detail.quality ?? '—'}</Text>}
+                {detail && <Text accessibilityLiveRegion="polite" style={muted}>{detail.date} · {detail.duration ? durationLabel(detail.duration) : copy.empty} · {copy.quality} {detail.quality == null ? copy.empty : detail.quality / 10 + '/10'}</Text>}
             </View>
+            {!!logs.length && <View style={{ marginBottom:18 }}>
+                <Text style={[text,{ fontFamily:'serif', fontSize:24, marginVertical:10 }]}>{t('journal.nights')}</Text>
+                {logs.slice(0,expanded ? 14 : 3).map((log,i) => <View key={log.id || i}
+                    style={[row,{ paddingVertical:12, borderBottomWidth:1, borderColor:colors.divider }]}>
+                    <View style={{ flex:1, gap:4 }}>
+                        <Text style={text}>{new Date(log.timestamp || log.created_at).toLocaleDateString(locale,{ weekday:'short', day:'numeric', month:'short' })}</Text>
+                        {log.bedTime && log.wakeTime && <Text style={muted}>{log.bedTime} → {log.wakeTime}</Text>}
+                    </View>
+                    <View style={{ alignItems:'flex-end', gap:4 }}>
+                        <Text style={[text,{fontWeight:'600'}]}>{durationLabel(log.hours)}</Text>
+                        {log.quality != null && <Text style={muted}>{copy.quality} · {log.quality / 10}/10</Text>}
+                    </View>
+                </View>)}
+                {logs.length > 3 && <TouchableOpacity accessibilityRole="button" onPress={() => setExpanded(!expanded)} style={{ paddingVertical:15 }}>
+                    <Text style={{ color:colors.primary }}>{t(expanded ? 'journal.less' : 'journal.more')}</Text>
+                </TouchableOpacity>}
+            </View>}
             <DailyAction icon="wind" onPress={() => router.push('/(separadores)/meditations')}>{copy.pause}</DailyAction>
         </ScrollView>
         <SettingsModal visible={settings} onClose={() => setSettings(false)} />
@@ -145,10 +164,10 @@ export default function SleepTab() {
                     <View style={row}>{[[copy.bed,bed,setBed],[copy.wake,wake,setWake]].map(([label,value,update]) =>
                         <View key={label} style={{ flex:1, gap:8 }}>
                             <Text style={muted}>{label}</Text>
-                            <TextInput accessibilityLabel={label} value={value} onChangeText={update} editable={!saving} maxLength={5}
+                            <TextInput accessibilityLabel={label} value={value} keyboardType="number-pad" selectTextOnFocus onChangeText={next => update(formatClockInput(next,value))} editable={!saving} maxLength={5}
                                 style={[text,{ padding:14, borderRadius:14, backgroundColor:colors.inputBg }]} />
                         </View>)}</View>
-                    <Text style={muted}>{hours ? hours + ' h' : copy.invalid}</Text>
+                    <Text style={muted}>{hours ? durationLabel(hours) : copy.invalid}</Text>
                     <Text style={text}>{copy.quality} · {copy.optional}</Text>
                     <ChoiceRow values={[2,4,6,8,10]} label={copy.quality} disabled={saving} value={quality}
                         onChange={n => setQuality(n === quality ? null : n)} />

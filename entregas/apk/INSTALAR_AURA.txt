@@ -1,7 +1,7 @@
-AURA 1.1.0 · Android 7.0 ou superior · 19/12/2026
+AURA 1.2.0 · Android 7.0 ou superior · 21/12/2026
 
-Ficheiro AURA-1.1.0.apk · cerca de 127 MB
-https://expo.dev/artifacts/eas/C0BGz6TOroiBZir7bl2lC1CfsSOehLjzIhLr0gd5uV4.apk
+Ficheiro AURA-1.2.0.apk · cerca de 127 MB
+https://expo.dev/artifacts/eas/os3FRMlVu65HQdZN2ZzE-9EGq5Tx_68pF7hpQ4l6sck.apk
 
 Instalação e atualização
 1. Abrir o ficheiro APK no Android. Se já tiver a AURA instalada, escolher Atualizar.
@@ -17,10 +17,10 @@ Servidor para a apresentação
 5. Depois da apresentação, fechar o túnel e parar os servidores.
 
 Verificação do ficheiro
-Pacote com.aura.mentalhealth · código de versão 2 · perfil ngrok-apk
-Compilação Expo 0ca0d933-7b30-4055-995c-e54790143283
-SHA-256 bea06dfbc2e6e5f218f32d98ae8acc88d8009a70f77bd92cd2243ca7b7fd0a52
-O certificado incorporado coincide com o da versão 1.0.0 distribuída anteriormente.
+Pacote com.aura.mentalhealth · código de versão 3 · perfil ngrok-apk
+Compilação Expo ec90d22a-fae2-42d7-88f7-250fa1c6888b
+SHA-256 410086d3e9b56148b32c6914072da58edbbf673f99b3f3d496fcbfd98d8471e9
+O certificado incorporado coincide com o da versão 1.1.0 distribuída anteriormente.
 Falta ensaiar num Android físico a instalação, o login, o som e as notificações.
 
 Os ficheiros AURA-escolar-00e2dff3.apk e AURA-escolar-1da4ee54.apk são versões antigas.

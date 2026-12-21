@@ -8,15 +8,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 export const Colors = {
     light: {
         // Backgrounds — page is light gray, cards float as pure white
-        bg:         '#f5f5f7',
+        bg:         '#F7F6F0',
         surface:    '#ffffff',
         surfaceAlt: '#f0f0f5',
         card:       '#ffffff',
 
         // Text
-        textPrimary:   '#1d1d1f',
-        textSecondary: '#3a3a3c',
-        textTertiary:  '#6e6e73',
+        textPrimary:   '#1C302B',
+        textSecondary: '#40554E',
+        textTertiary:  '#586861',
         textGhost:     '#aeaeb2',
 
         // Borders — visible enough to separate cards from bg
@@ -24,14 +24,14 @@ export const Colors = {
         divider: 'rgba(0, 0, 0, 0.09)',
 
         // Brand
-        primary:    '#10b981',
-        primaryDim: 'rgba(16, 185, 129, 0.10)',
-        secondary:  '#06b6d4',
+        primary:    '#246049',
+        primaryDim: '#E3EBE2',
+        secondary:  '#427465',
 
         // Accents
-        accentMint:  '#30D158',
-        accentBlue:  '#4FC3F7',
-        accentPink:  '#FF6B9D',
+        accentMint:  '#428269',
+        accentBlue:  '#548591',
+        accentPink:  '#BD6049',
         accentAmber: '#FFB340',
 
         // Tab bar
@@ -39,20 +39,20 @@ export const Colors = {
         tabBorder: 'rgba(0, 0, 0, 0.12)',
 
         // Input / pill
-        inputBg: '#ebebed',
+        inputBg: '#EBEDE6',
     },
 
     dark: {
         // Backgrounds
-        bg:         '#020617',
-        surface:    'rgba(15, 23, 42, 0.85)',
-        surfaceAlt: 'rgba(2, 6, 23, 0.95)',
-        card:       'rgba(30, 41, 59, 0.72)',
+        bg:         '#101C19',
+        surface:    '#192A25',
+        surfaceAlt: '#14241F',
+        card:       '#1B2C27',
 
         // Text
         textPrimary:   '#f8fafc',
         textSecondary: 'rgba(248, 250, 252, 0.92)',
-        textTertiary:  'rgba(148, 163, 184, 0.65)',
+        textTertiary:  '#ACBEB5',
         textGhost:     'rgba(248, 250, 252, 0.55)',
 
         // Borders
@@ -60,18 +60,18 @@ export const Colors = {
         divider: 'rgba(255, 255, 255, 0.12)',
 
         // Brand
-        primary:    '#10b981',
-        primaryDim: 'rgba(16, 185, 129, 0.12)',
-        secondary:  '#06b6d4',
+        primary:    '#97D5B6',
+        primaryDim: '#253F36',
+        secondary:  '#427465',
 
         // Accents
-        accentMint:  '#30D158',
-        accentBlue:  '#4FC3F7',
-        accentPink:  '#FF6B9D',
+        accentMint:  '#428269',
+        accentBlue:  '#548591',
+        accentPink:  '#BD6049',
         accentAmber: '#FFB340',
 
         // Tab bar
-        tabBar:    '#020617',
+        tabBar:    '#101C19',
         tabBorder: 'rgba(255,255,255,0.18)',
 
         // Input / pill
@@ -90,7 +90,7 @@ export const Fonts = {
     semibold: { fontFamily: 'System', fontWeight: '600' },
     bold:     { fontFamily: 'System', fontWeight: '700' },
     heavy:    { fontFamily: 'System', fontWeight: '800' },
-    serif:    { fontFamily: 'System', fontWeight: '400' },
+    serif:    { fontFamily: 'serif', fontWeight: '400' },
 };
 
 // ─── Spacing / Radius ────────────────────────────────────────────────────────

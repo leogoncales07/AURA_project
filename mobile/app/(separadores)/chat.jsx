@@ -1,14 +1,14 @@
 import { Feather } from '@expo/vector-icons';
 import { dailyCopy } from '../../../frontend/src/lib/daily.mjs';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import {
     View, Text, TextInput, TouchableOpacity, FlatList,
     StyleSheet, ActivityIndicator, KeyboardAvoidingView, Platform,
-    Dimensions, Pressable
+    Dimensions, Pressable, Alert
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BlurView } from 'expo-blur';
-import { LinearGradient } from 'expo-linear-gradient';
+
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing, interpolate } from 'react-native-reanimated';
 import { api } from '../../lib/api';
 import { useI18n } from '../../i18n';
@@ -29,6 +29,9 @@ export default function ChatScreen() {
     const [messages, setMessages] = useState([]);
     const [share, setShare] = useState(false);
     const [input, setInput] = useState('');
+    const [failed, setFailed] = useState(false);
+    const [opening, setOpening] = useState(false);
+    const version = useRef(0);
     const [sending, setSending] = useState(false);
     
     // Multi-thread state
@@ -46,7 +49,7 @@ export default function ChatScreen() {
 
     useEffect(() => {
         sidebarAnim.value = withTiming(sidebarOpen ? 1 : 0, { duration: 280, easing: Easing.bezier(0.25, 0.1, 0.25, 1) });
-    }, [sidebarOpen]);
+    }, [sidebarOpen, sidebarAnim]);
 
     const sidebarStyle = useAnimatedStyle(() => ({
         transform: [{ translateX: interpolate(sidebarAnim.value, [0, 1], [SIDEBAR_WIDTH, 0]) }],
@@ -57,35 +60,18 @@ export default function ChatScreen() {
         pointerEvents: sidebarAnim.value > 0.01 ? 'auto' : 'none',
     }));
 
-    useEffect(() => {
-        AsyncStorage.getItem('aura_user').then((stored) => {
-            if (stored) {
-                const user = JSON.parse(stored);
-                setUserId(user.id);
-                loadThreads(user.id);
-            }
-        });
-    }, []);
-
-    const loadThreads = async (uid) => {
-        setHistoryError('');
-        const { data, error } = await api.getConversations(uid, 50);
-        if (error) { setHistoryError(error); return; }
-        if (data?.conversations) {
-            setThreads(data.conversations);
-            // Auto load first thread if multiple exist
-            if (data.conversations.length > 0 && !currentThreadId) {
-                loadThreadMessages(uid, data.conversations[0].id);
-            }
-        }
-    };
-
-    const loadThreadMessages = async (uid, threadId) => {
+    const loadThreadMessages = useCallback(async (uid, threadId) => {
+        const request = ++version.current;
+        setOpening(true);
+        setFailed(false);
+        setInput('');
         setCurrentThreadId(threadId);
         setSidebarOpen(false);
         setMessagesError('');
         setMessages([]); // Clear visually while loading
         const { data, error } = await api.getConversationMessages(uid, threadId);
+        if (request !== version.current) return;
+        setOpening(false);
         if (error) { setMessagesError(error); return; }
         if (data?.messages) {
             const mapped = data.messages.map((c, i) => ({
@@ -95,9 +81,37 @@ export default function ChatScreen() {
             }));
             setMessages(mapped);
         }
-    };
+    }, []);
+
+    const loadThreads = useCallback(async (uid, initial = false) => {
+        setHistoryError('');
+        const { data, error } = await api.getConversations(uid, 50);
+        if (error) { setHistoryError(error); return; }
+        if (data?.conversations) {
+            setThreads(data.conversations);
+            // Auto load first thread if multiple exist
+            if (data.conversations.length > 0 && initial && version.current === 0) {
+                loadThreadMessages(uid, data.conversations[0].id);
+            }
+        }
+    }, [loadThreadMessages]);
+
+    useEffect(() => {
+        AsyncStorage.getItem('aura_user').then((stored) => {
+            if (stored) {
+                const user = JSON.parse(stored);
+                setUserId(user.id);
+                loadThreads(user.id, true);
+            }
+        });
+    }, [loadThreads]);
 
     const handleNewChat = () => {
+        version.current++;
+        setOpening(false);
+        setFailed(false);
+        setInput('');
+        setShare(false);
         setCurrentThreadId(null);
         setMessages([]);
         setMessagesError('');
@@ -105,17 +119,20 @@ export default function ChatScreen() {
     };
 
     const handleDeleteThread = async (threadId) => {
+        const result = await api.deleteConversation(userId, threadId);
+        if (result.error) { Alert.alert(t('common.error')); return; }
         setThreads(prev => prev.filter(t => t.id !== threadId));
         if (currentThreadId === threadId) {
             handleNewChat();
             setSidebarOpen(true); // Keep sidebar open since we deleted the active one
         }
-        await api.deleteConversation(userId, threadId);
     };
 
     const handleSend = async () => {
         const text = input.trim();
-        if (!text || sending || !userId) return;
+        if (!text || sending || opening || !userId || messagesError) return;
+        version.current++;
+        setFailed(false);
 
         const userMsg = { id: String(Date.now()), role: 'user', content: text };
         setMessages((prev) => [...prev, userMsg]);
@@ -123,23 +140,19 @@ export default function ChatScreen() {
         setShare(false);
         setSending(true);
 
-        const { data, error } = await api.chat(userId, text, currentThreadId, locale, share);
-        
-        if (data?.response) {
-            // New thread logic
+        try {
+            const { data } = await api.chat(userId, text, currentThreadId, locale, share);
+            if (!data?.response) throw Error();
             if (!currentThreadId && data.conversation_id) {
                 setCurrentThreadId(data.conversation_id);
                 loadThreads(userId);
             }
-        }
-
-        const botMsg = {
-            id: String(Date.now() + 1),
-            role: 'assistant',
-            content: data?.response || error || t('common.error'),
-        };
-        setMessages((prev) => [...prev, botMsg]);
-        setSending(false);
+            setMessages(prev => [...prev, { id:userMsg.id + '-reply', role:'assistant', content:data.response }]);
+        } catch {
+            setMessages(prev => prev.filter(message => message.id !== userMsg.id));
+            setInput(text);
+            setFailed(true);
+        } finally { setSending(false); }
     };
 
     const renderMessage = ({ item }) => (
@@ -151,22 +164,17 @@ export default function ChatScreen() {
             )}
             
             {item.role === 'user' ? (
-                // User Bubble - Gradient
                 <View style={[styles.bubbleWrap, styles.bubbleWrapRight]}>
-                    <LinearGradient
-                        colors={[COLORS.primary, COLORS.secondary]}
-                        start={{x: 0, y: 0}} end={{x: 1, y: 1}}
-                        style={[styles.bubble, styles.bubbleUser]}
-                    >
-                        <Text style={styles.bubbleTextUser}>{item.content}</Text>
-                    </LinearGradient>
+                    <View style={[styles.bubble, styles.bubbleUser,{ backgroundColor:'#245947' }]}>
+                        <Text selectable style={[styles.bubbleTextUser,{color:'white'}]}>{item.content}</Text>
+                    </View>
                 </View>
             ) : (
                 // Bot Bubble - Glass
                 <View style={[styles.bubbleWrap, styles.bubbleWrapLeft]}>
-                    <BlurView intensity={40} tint="dark" style={[styles.bubble, styles.bubbleBot]}>
-                        <Text style={styles.bubbleTextBot}>{item.content}</Text>
-                    </BlurView>
+                    <View style={[styles.bubble,styles.bubbleBot,{ backgroundColor:colors.card, borderColor:colors.border }]}>
+                        <Text selectable style={[styles.bubbleTextBot,{ color:colors.textPrimary }]}>{item.content}</Text>
+                    </View>
                 </View>
             )}
         </View>
@@ -174,13 +182,6 @@ export default function ChatScreen() {
 
     return (
         <View style={[styles.root, { backgroundColor: colors.bg }]}>
-            {/* Ambient Background Grid / Blur base */}
-            <LinearGradient
-                colors={['rgba(6,182,212,0.1)', 'transparent']}
-                style={[styles.ambientBlob, { top: -100, left: -50 }]}
-                start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }}
-            />
-
             <KeyboardAvoidingView
                 style={styles.keyboardView}
                 behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -196,8 +197,8 @@ export default function ChatScreen() {
                             <Text style={[styles.botStatus, { color: colors.accentMint }]}>● {t('chat.botStatus')}</Text>
                         </View>
                     </View>
-                    <TouchableOpacity style={[styles.historyBtn, { backgroundColor: colors.inputBg, borderColor: colors.border }]} onPress={() => setSidebarOpen(!sidebarOpen)}>
-                        <Text style={[styles.historyBtnIcon, { color: colors.textPrimary }]}>💬</Text>
+                    <TouchableOpacity style={[styles.historyBtn, { backgroundColor: colors.inputBg, borderColor: colors.border }]} disabled={sending} accessibilityLabel={t("journal.history")} onPress={() => setSidebarOpen(!sidebarOpen)}>
+                        <Feather name="menu" size={21} color={colors.textPrimary}/>
                     </TouchableOpacity>
                 </View>
 
@@ -216,7 +217,7 @@ export default function ChatScreen() {
                     onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
                     ListEmptyComponent={
                         <View style={styles.emptyState}>
-                            <Text style={styles.emptyEmoji}>✨</Text>
+                            {opening ? <ActivityIndicator color={colors.primary}/> : <Feather name="message-circle" size={32} color={colors.primary}/>}
                             <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>{t('chat.botName')}</Text>
                             <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{messagesError || historyError ? t('common.loadFailed') : t('chat.emptyState')}</Text>
                             {!!messagesError && <TouchableOpacity onPress={() => loadThreadMessages(userId, currentThreadId)} style={styles.retryButton}>
@@ -244,12 +245,12 @@ export default function ChatScreen() {
                     <Feather name={share ? 'check-square' : 'square'} size={19} color={colors.primary} />
                     <Text style={{ flex: 1, color: colors.textSecondary, fontSize: 12 }}>{dailyCopy(locale).share}</Text>
                 </TouchableOpacity>
-                {/* Input Area */}
+                {failed && <Text accessibilityRole="alert" style={{ color:colors.textPrimary,padding:12 }}>{t('journal.unsent')}</Text>}
                 <View style={[styles.inputArea, { backgroundColor: colors.surface, borderTopColor: colors.divider, paddingBottom: insets.bottom + Spacing.sm }]}>
                     <TextInput
                         style={[styles.input, { backgroundColor: colors.inputBg, color: colors.textPrimary, borderColor: colors.border }]}
                         placeholder={t('chat.placeholder')}
-                        placeholderTextColor={COLORS.textTertiary}
+                        placeholderTextColor={colors.textTertiary}
                         value={input}
                         onChangeText={setInput}
                         onSubmitEditing={handleSend}
@@ -262,17 +263,13 @@ export default function ChatScreen() {
                         onPress={handleSend}
                         disabled={!input.trim() || sending}
                     >
-                        <LinearGradient
-                            colors={[COLORS.primary, COLORS.secondary]}
-                            style={styles.sendBtn}
-                            start={{x:0, y:0}} end={{x:1, y:1}}
-                        >
+                        <View style={[styles.sendBtn, {backgroundColor:"#245947"}]}>
                             {sending ? (
                                 <ActivityIndicator color="#fff" size="small" />
                             ) : (
                                 <Text style={styles.sendBtnText}>↑</Text>
                             )}
-                        </LinearGradient>
+                        </View>
                     </TouchableOpacity>
                 </View>
             </KeyboardAvoidingView>
@@ -287,7 +284,7 @@ export default function ChatScreen() {
                 <View style={styles.sidebarInner}>
                     {/* Sidebar Header */}
                     <View style={styles.sidebarHeader}>
-                        <Text style={[styles.sidebarTitle, { color: colors.textPrimary }]}>💬 Conversations</Text>
+                        <Text style={[styles.sidebarTitle, { color: colors.textPrimary }]}>{t('journal.history')}</Text>
                         <TouchableOpacity onPress={() => setSidebarOpen(false)} style={[styles.closeBtn, { backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)' }]}>
                             <Text style={[styles.closeBtnText, { color: colors.textPrimary }]}>✕</Text>
                         </TouchableOpacity>
@@ -295,8 +292,8 @@ export default function ChatScreen() {
 
                     {/* New Chat Button */}
                     <TouchableOpacity style={styles.newChatCard} onPress={handleNewChat}>
-                        <LinearGradient colors={['rgba(16,185,129,0.2)', 'transparent']} style={StyleSheet.absoluteFillObject} />
-                        <Text style={styles.newChatText}>+ New Chat</Text>
+
+                        <Text style={[styles.newChatText,{color:colors.primary}]}>+ {t('journal.newChat')}</Text>
                     </TouchableOpacity>
 
                     {/* Thread List */}
@@ -316,16 +313,20 @@ export default function ChatScreen() {
                                     onPress={() => loadThreadMessages(userId, item.id)}
                                 >
                                     <Text style={[styles.threadTitle, { color: colors.textSecondary }, currentThreadId === item.id && styles.threadTitleActive]} numberOfLines={1}>
-                                        {item.title || 'Conversation'}
+                                        {item.title || t('journal.history')}
                                     </Text>
                                     <Text style={[styles.threadDate, { color: colors.textTertiary }]}>{new Date(item.updatedAt || item.updated_at).toLocaleDateString()}</Text>
                                 </TouchableOpacity>
                                 <TouchableOpacity 
                                     style={{ padding: Spacing.sm, justifyContent: 'center' }}
-                                    onPress={() => handleDeleteThread(item.id)}
+                                    accessibilityLabel={t('journal.delete')}
+                                    onPress={() => Alert.alert(t('journal.confirmDelete'), item.title, [
+                                        { text:t('common.cancel'), style:'cancel' },
+                                        { text:t('journal.delete'), style:'destructive', onPress:() => handleDeleteThread(item.id) },
+                                    ])}
                                     activeOpacity={0.7}
                                 >
-                                    <Text style={{ fontSize: 16, opacity: 0.6 }}>🗑️</Text>
+                                    <Feather name="trash-2" size={18} color={colors.textSecondary}/>
                                 </TouchableOpacity>
                             </View>
                         )}

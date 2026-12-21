@@ -1,23 +1,27 @@
 import { View, Text, TouchableOpacity } from 'react-native';
 import Svg, { Path, Circle } from 'react-native-svg';
-import { LinearGradient } from 'expo-linear-gradient';
+
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../constantes/Theme';
 
 export function Landscape({ children, night = false }) {
   const { theme } = useTheme();
   const dark = night || theme === 'dark';
-  return <LinearGradient colors={dark ? ['#12233f','#234756'] : ['#104840','#297365']}
-    style={{ borderRadius: 26, padding: 21, overflow: 'hidden', marginBottom: 18 }}>
-    <Svg pointerEvents="none" style={{ position:'absolute', right:0, top:0 }} width="155" height="130" viewBox="0 0 155 130">
-      {[54,39,24].map((r,i) => <Circle key={r} cx="106" cy="43" r={r} fill={dark ? '#d9eeff' : '#ffe6ad'} opacity={[.06,.12,.92][i]} />)}
-      {dark && <Circle cx="116" cy="35" r="21" fill="#243e56" />}
-      <Path d="M0 106 Q50 88 69 70 T155 66 V130 H0Z" fill="#66b6ae" opacity=".34" />
-      <Path d="M0 125 Q52 80 94 93 T155 77 V130 H0Z" fill="#86cfb6" opacity=".44" />
-      <Path d="M0 114 Q53 126 86 108 T155 105 V130 H0Z" fill="#153f48" opacity=".65" />
+  return <View style={{ backgroundColor: dark ? '#203D39' : '#194D40', borderRadius:18, padding:19, overflow:'hidden', marginBottom:14 }}>
+    <Svg pointerEvents="none" style={{ position:'absolute', right:0, top:0 }} width={104} height={95} viewBox="0 0 104 95">
+      {night ? <>
+        <Path d="M66 14 A24 24 0 1 0 89 47 A29 29 0 0 1 66 14" fill="#F2D898"/>
+        <Circle cx="37" cy="27" r="1.7" fill="#F3EBD3"/><Circle cx="88" cy="22" r="2" fill="#F3EBD3"/>
+        <Path d="M0 85 Q22 55 60 69 T112 62" fill="none" stroke="#90B6A6" strokeWidth="1.4"/>
+        <Path d="M16 91 Q42 63 69 77 T114 71" fill="none" stroke="#90B6A6" strokeWidth="1.4"/>
+      </> : <>
+        <Path d="M112 12 Q60 28 32 91 M84 25 Q76 60 58 76" fill="none" stroke="#D3DFB9" strokeWidth="1.3"/>
+        <Path d="M84 25 Q50 28 42 5 Q76 3 84 25 M59 46 Q26 50 18 31 Q42 26 59 46 M43 71 Q21 77 5 61 Q23 53 43 71" fill="#89AD8C"/>
+        <Path d="M80 41 Q108 42 98 68 Q80 63 80 41 M69 61 Q90 67 83 90 Q63 78 69 61 M57 46 Q46 35 33 37" fill="#D9DCA7"/>
+      </>}
     </Svg>
     {children}
-  </LinearGradient>;
+  </View>;
 }
 
 export function ChoiceRow({ values, value, onChange, label, disabled, inverse = false }) {
@@ -26,8 +30,8 @@ export function ChoiceRow({ values, value, onChange, label, disabled, inverse = 
     {values.map(n => <TouchableOpacity key={n} accessibilityRole="button"
       accessibilityLabel={label + ' ' + n + '/10'} accessibilityState={{ selected:n === value }}
       disabled={disabled} onPress={() => onChange(n)}
-      style={{ flex:1, minHeight:46, borderRadius:15, alignItems:'center', justifyContent:'center',
-        backgroundColor:n === value ? '#b9f4d8' : inverse ? '#ffffff24' : colors.inputBg }}>
+      style={{ flex:1, minHeight:46, borderRadius:9, alignItems:'center', justifyContent:'center',
+        backgroundColor:n === value ? '#EFDBA8' : inverse ? '#ffffff24' : colors.inputBg }}>
       <Text style={{ fontSize:18, fontWeight:'600', color:n === value ? '#103c32' : inverse ? '#fff' : colors.textPrimary }}>{n}</Text>
     </TouchableOpacity>)}
   </View>;

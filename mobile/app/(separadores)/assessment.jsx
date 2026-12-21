@@ -135,7 +135,7 @@ export default function AssessmentScreen() {
 
                         {result.ai_summary && (
                             <View style={[styles.aiCard, { backgroundColor: colors.card, borderColor: colors.primaryDim }]}>
-                                <Text style={[styles.aiTitle, { color: colors.primary }]}>✨ {t('assessment.aiAnalysis')}</Text>
+                                <Text style={[styles.aiTitle, { color: colors.primary }]}>{t('assessment.aiAnalysis')}</Text>
                                 <Text style={[styles.aiText, { color: colors.textSecondary }]}>{result.ai_summary}</Text>
                             </View>
                         )}
